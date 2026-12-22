@@ -64,12 +64,9 @@ Expected: `PASS  mean |diff| 0.002…`. The small residual comes from storing we
 
 ## Deployment
 
-The live site is served by the portfolio site ([generousjj/judestjohn](https://github.com/generousjj/judestjohn)) on Vercel:
+Hosted on Vercel as its own project, the same way as the other `*.judestjohn.com` tools. `vercel.json` tells Vercel to serve the prebuilt `docs/` folder with no build step, so the setup is: import this repo in Vercel, then add `lightbox.judestjohn.com` under the project's Domains. Every push to `main` redeploys.
 
-1. `python3 tools/build.py`
-2. Copy `docs/` into the portfolio's `public/lightbox/` and push. It appears at `judestjohn.com/lightbox`, and a host rewrite in its `next.config.mjs` serves the same files at `lightbox.judestjohn.com`.
-
-The page finds its model and examples from `basePath` in `site.json` (`/lightbox`) when served under that path, and from the root otherwise, so the same build also works on GitHub Pages or any static host.
+After editing `src/`, run `python3 tools/build.py` and commit `docs/` along with your changes. The same `docs/` folder also works on GitHub Pages or any static host.
 
 ## Credits
 
