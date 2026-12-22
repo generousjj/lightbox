@@ -449,6 +449,40 @@ function depthCanvas(obj,round){
   for(let i=0;i<w*h;i++){const j=4*i;id.data[j]=(G.nx[i]*0.5+0.5)*255*G.ao[i];id.data[j+1]=(-G.ny[i]*0.5+0.5)*255*G.ao[i];id.data[j+2]=(G.nz[i]*0.5+0.5)*255*G.ao[i];id.data[j+3]=G.a[i]*255;}
   x.putImageData(id,0,0);return c;
 }
+/* Find a long, approximately straight receding base edge in the raw alpha contour.
+   Unlike a chord on the convex hull, this fit tolerates feet, rounded corners and
+   small silhouette errors. Three independent slopes distinguish a planar edge
+   from the progressively steeper contour of a round object. Require support for
+   most of the side so unrelated protrusions (e.g. a cord) do not create a crease. */
+function recedingEdge(yb,p0,dir,limit,wObj,h){
+  const maxLen=Math.abs(limit-p0[0]),minLen=Math.max(12,Math.ceil(0.16*wObj),Math.ceil(0.65*maxLen));
+  if(maxLen<minLen)return null;
+  const step=Math.max(1,Math.round(0.015*wObj)),tol=Math.max(2,Math.min(0.014*wObj,0.025*h));
+  // Regression in outward distance, using the actual silhouette rather than hull vertices.
+  const fit=(a,b)=>{
+    let n=0,sx=0,sy=0,sxx=0,sxy=0;
+    for(let i=a;i<=b;i++){const y=yb[p0[0]+dir*i];if(y<0)continue;
+      n++;sx+=i;sy+=y;sxx+=i*i;sxy+=i*y;}
+    const den=n*sxx-sx*sx;if(n<0.9*(b-a+1)||den<=0)return null;
+    const slope=(n*sxy-sx*sy)/den;return{slope,intercept:(sy-slope*sx)/n,n};
+  };
+  for(let len=maxLen;len>=minLen;len=Math.max(minLen,len-step)){
+    const f=fit(0,len);
+    if(f&&f.slope<=-0.28&&f.slope>=-1.35&&Math.abs(f.intercept-p0[1])<=Math.max(3,0.04*h+1.5)){
+      const k=Math.floor(len/3),m=Math.floor(2*len/3),parts=[fit(0,k),fit(k,m),fit(m,len)];
+      if(parts.every(Boolean)){
+        const slopes=parts.map(p=>p.slope);
+        let supported=0;
+        for(let i=0;i<=len;i++){const y=yb[p0[0]+dir*i];if(y>=0&&Math.abs(y-f.intercept-f.slope*i)<=tol)supported++;}
+        const curved=slopes[0]-slopes[1]>0.08&&slopes[1]-slopes[2]>0.08&&slopes[0]-slopes[2]>0.2;
+        if(!curved&&Math.max(...slopes)-Math.min(...slopes)<=0.34+4/len&&Math.max(...slopes)<-0.12&&supported>=0.9*f.n)
+          return{...f,len};
+      }
+    }
+    if(len===minLen)break;
+  }
+  return null;
+}
 /* Floor line: the lower convex envelope of the object's bottom contour (where it would touch the ground) */
 function floorLine(d,w,h){
   const yb=new Float32Array(w).fill(-1);let ymax=-1,x0=-1,x1=-1;
@@ -456,16 +490,7 @@ function floorLine(d,w,h){
   if(x0<0)return null;
   const thr=ymax-0.35*h,pts=[];for(let x=x0;x<=x1;x++)if(yb[x]>=thr)pts.push([x,yb[x]]);
   const hull=[];for(const p of pts){while(hull.length>=2){const a=hull[hull.length-2],b=hull[hull.length-1];if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])>=0)hull.pop();else break;}hull.push(p);}
-  // Keep only plausible floor contacts: walk out from the lowest point while segments stay shallow. A box keeps its long
-  // bottom edges (V shape); a round underside stops after a few short, steepening segments, and the floor continues as a
-  // near-straight line fitted to that contact patch instead of curving up the object's sides.
-  // Group hull points into straight runs. A long straight run is a contact edge (a box's bottom edge, at any perspective
-  // slope up to steep); short, bending segments mean a round underside, followed only while still shallow. Beyond the
-  // accepted contacts the floor continues along the last real edge, or nearly flat for round objects.
-  // From the lowest point, each side gets at most one contact edge: the longest chord along which the bottom contour
-  // stays straight (every contour point within a small tolerance of it). A box's bottom edge passes at any perspective
-  // slope up to steep; a round underside bends away quickly, so it only yields a short, shallow chord and the floor
-  // continues nearly flat instead of climbing the object's sides.
+  // Preserve the conservative hull-based estimate for rounded or ambiguous silhouettes.
   const lo=hull.reduce((m,p,i)=>p[1]>hull[m][1]?i:m,0),wObj=Math.max(1,x1-x0),EDGE=0.12*wObj,TOL=Math.max(1.5,0.006*wObj);
   const straight=(a,b)=>{const dx=b[0]-a[0];if(!dx)return true;const s0=Math.min(a[0],b[0]),s1=Math.max(a[0],b[0]);
     for(let x=s0;x<=s1;x++){if(yb[x]<0)continue;const yl=a[1]+(b[1]-a[1])*(x-a[0])/dx;if(Math.abs(yb[x]-yl)>TOL)return false;}return true;};
@@ -481,6 +506,23 @@ function floorLine(d,w,h){
     else if(x>=pl[pl.length-1][0])yf[x]=pl[pl.length-1][1]+(x-pl[pl.length-1][0])*Rw.slope;
     else{while(pl[k+1][0]<x)k++;const a=pl[k],b=pl[k+1];yf[x]=a[1]+(b[1]-a[1])*(x-a[0])/Math.max(1,b[0]-a[0]);}
     if(yb[x]>=0&&yf[x]<yb[x])yf[x]=yb[x];}
+  // A long oblique edge can sit far above a shallow hull extrapolation, especially
+  // when a cable or a foot changes the global hull. Refine only its supported span.
+  const p0=hull[lo],contactTol=Math.max(1,0.006*wObj),join=Math.max(2,Math.round(0.06*wObj));
+  for(const dir of [-1,1]){
+    const edge=recedingEdge(yb,p0,dir,dir<0?x0:x1,wObj,h);
+    if(!edge)continue;
+    const available=Math.abs((dir<0?x0:x1)-p0[0]);
+    for(let i=0;i<=Math.min(available,edge.len+join);i++){
+      const x=p0[0]+dir*i,y=yb[x];
+      if(y<0)continue;
+      // Use the straight fit as a guide, but limit the separation from the real
+      // base. Blend the ends so fitting one side never creates an abrupt seam.
+      const target=Math.max(y,Math.min(y+contactTol,edge.intercept+edge.slope*i));
+      const blend=Math.min(1,i/join,Math.max(0,(edge.len+join-i)/join));
+      yf[x]=Math.max(y,yf[x]+(target-yf[x])*blend);
+    }
+  }
   return{yb,yf,x0,x1};
 }
 function blur3(a,W,H,r){return boxBlur(boxBlur(boxBlur(a,W,H,r),W,H,r),W,H,r);}

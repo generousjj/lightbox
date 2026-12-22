@@ -60,7 +60,9 @@
       "lSpec": 10,
       "lRim": 0,
       "lWarm": 0,
-      "lDepth": 35
+      "lDepth": 35,
+      "reflMode": "glossy",
+      "refl": 100
     },
     "result": "phone.result.jpg"
   },

@@ -8,7 +8,12 @@
 <meta property="og:title" content="Virtual Lightbox">
 <meta property="og:description" content="Free, open-source lightbox emulator and background remover for photos of objects. Runs entirely in your browser; nothing is uploaded or generated.">
 <meta property="og:url" content="https://lightbox.judestjohn.com/">
-<meta property="og:image" content="https://lightbox.judestjohn.com/social.png">
+<meta property="og:image" content="https://lightbox.judestjohn.com/social.png?v=e9cc9708e0">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Green retro phone on its original white background and shown with a glossy reflection on a black lightbox floor">
+<meta name="twitter:image" content="https://lightbox.judestjohn.com/social.png?v=e9cc9708e0">
+<meta name="twitter:image:alt" content="Green retro phone on its original white background and shown with a glossy reflection on a black lightbox floor">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -381,7 +386,7 @@ details.fine[open] summary{color:var(--ink)}
 
   <section class="examples" aria-labelledby="exh">
     <h2 id="exh">Examples</h2>
-    <p>Real photos, cut out and relit by the code on this page. Select one to open it in the editor with the same settings.</p>
+    <p>Real photos, cut out and relit by the code on this page. Open one with its own preset, or return to your edits if it is already in your photo strip.</p>
     <div class="ex-grid" id="ex"></div>
   </section>
 
@@ -395,7 +400,7 @@ details.fine[open] summary{color:var(--ink)}
     <p class="attribution"><a href="https://judestjohn.com" target="_blank" rel="noopener" class="attribution-link">a project by <strong>jude st john</strong></a></p>
   </footer>
 </div>
-<script>window.LIGHTBOX_CONFIG={"repo": "https://github.com/generousjj/lightbox", "domain": "lightbox.judestjohn.com", "basePath": "/lightbox", "v": "472aaaa6ee"};(function(){var b=window.LIGHTBOX_CONFIG.basePath||"";window.LIGHTBOX_BASE=(b&&location.pathname.indexOf(b)===0)?b+"/":"/";})();</script>
+<script>window.LIGHTBOX_CONFIG={"repo": "https://github.com/generousjj/lightbox", "domain": "lightbox.judestjohn.com", "basePath": "/lightbox", "v": "5ee3f33267"};(function(){var b=window.LIGHTBOX_CONFIG.basePath||"";window.LIGHTBOX_BASE=(b&&location.pathname.indexOf(b)===0)?b+"/":"/";})();</script>
 
 <script>
 
@@ -849,6 +854,40 @@ function depthCanvas(obj,round){
   for(let i=0;i<w*h;i++){const j=4*i;id.data[j]=(G.nx[i]*0.5+0.5)*255*G.ao[i];id.data[j+1]=(-G.ny[i]*0.5+0.5)*255*G.ao[i];id.data[j+2]=(G.nz[i]*0.5+0.5)*255*G.ao[i];id.data[j+3]=G.a[i]*255;}
   x.putImageData(id,0,0);return c;
 }
+/* Find a long, approximately straight receding base edge in the raw alpha contour.
+   Unlike a chord on the convex hull, this fit tolerates feet, rounded corners and
+   small silhouette errors. Three independent slopes distinguish a planar edge
+   from the progressively steeper contour of a round object. Require support for
+   most of the side so unrelated protrusions (e.g. a cord) do not create a crease. */
+function recedingEdge(yb,p0,dir,limit,wObj,h){
+  const maxLen=Math.abs(limit-p0[0]),minLen=Math.max(12,Math.ceil(0.16*wObj),Math.ceil(0.65*maxLen));
+  if(maxLen<minLen)return null;
+  const step=Math.max(1,Math.round(0.015*wObj)),tol=Math.max(2,Math.min(0.014*wObj,0.025*h));
+  // Regression in outward distance, using the actual silhouette rather than hull vertices.
+  const fit=(a,b)=>{
+    let n=0,sx=0,sy=0,sxx=0,sxy=0;
+    for(let i=a;i<=b;i++){const y=yb[p0[0]+dir*i];if(y<0)continue;
+      n++;sx+=i;sy+=y;sxx+=i*i;sxy+=i*y;}
+    const den=n*sxx-sx*sx;if(n<0.9*(b-a+1)||den<=0)return null;
+    const slope=(n*sxy-sx*sy)/den;return{slope,intercept:(sy-slope*sx)/n,n};
+  };
+  for(let len=maxLen;len>=minLen;len=Math.max(minLen,len-step)){
+    const f=fit(0,len);
+    if(f&&f.slope<=-0.28&&f.slope>=-1.35&&Math.abs(f.intercept-p0[1])<=Math.max(3,0.04*h+1.5)){
+      const k=Math.floor(len/3),m=Math.floor(2*len/3),parts=[fit(0,k),fit(k,m),fit(m,len)];
+      if(parts.every(Boolean)){
+        const slopes=parts.map(p=>p.slope);
+        let supported=0;
+        for(let i=0;i<=len;i++){const y=yb[p0[0]+dir*i];if(y>=0&&Math.abs(y-f.intercept-f.slope*i)<=tol)supported++;}
+        const curved=slopes[0]-slopes[1]>0.08&&slopes[1]-slopes[2]>0.08&&slopes[0]-slopes[2]>0.2;
+        if(!curved&&Math.max(...slopes)-Math.min(...slopes)<=0.34+4/len&&Math.max(...slopes)<-0.12&&supported>=0.9*f.n)
+          return{...f,len};
+      }
+    }
+    if(len===minLen)break;
+  }
+  return null;
+}
 /* Floor line: the lower convex envelope of the object's bottom contour (where it would touch the ground) */
 function floorLine(d,w,h){
   const yb=new Float32Array(w).fill(-1);let ymax=-1,x0=-1,x1=-1;
@@ -856,16 +895,7 @@ function floorLine(d,w,h){
   if(x0<0)return null;
   const thr=ymax-0.35*h,pts=[];for(let x=x0;x<=x1;x++)if(yb[x]>=thr)pts.push([x,yb[x]]);
   const hull=[];for(const p of pts){while(hull.length>=2){const a=hull[hull.length-2],b=hull[hull.length-1];if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])>=0)hull.pop();else break;}hull.push(p);}
-  // Keep only plausible floor contacts: walk out from the lowest point while segments stay shallow. A box keeps its long
-  // bottom edges (V shape); a round underside stops after a few short, steepening segments, and the floor continues as a
-  // near-straight line fitted to that contact patch instead of curving up the object's sides.
-  // Group hull points into straight runs. A long straight run is a contact edge (a box's bottom edge, at any perspective
-  // slope up to steep); short, bending segments mean a round underside, followed only while still shallow. Beyond the
-  // accepted contacts the floor continues along the last real edge, or nearly flat for round objects.
-  // From the lowest point, each side gets at most one contact edge: the longest chord along which the bottom contour
-  // stays straight (every contour point within a small tolerance of it). A box's bottom edge passes at any perspective
-  // slope up to steep; a round underside bends away quickly, so it only yields a short, shallow chord and the floor
-  // continues nearly flat instead of climbing the object's sides.
+  // Preserve the conservative hull-based estimate for rounded or ambiguous silhouettes.
   const lo=hull.reduce((m,p,i)=>p[1]>hull[m][1]?i:m,0),wObj=Math.max(1,x1-x0),EDGE=0.12*wObj,TOL=Math.max(1.5,0.006*wObj);
   const straight=(a,b)=>{const dx=b[0]-a[0];if(!dx)return true;const s0=Math.min(a[0],b[0]),s1=Math.max(a[0],b[0]);
     for(let x=s0;x<=s1;x++){if(yb[x]<0)continue;const yl=a[1]+(b[1]-a[1])*(x-a[0])/dx;if(Math.abs(yb[x]-yl)>TOL)return false;}return true;};
@@ -881,6 +911,23 @@ function floorLine(d,w,h){
     else if(x>=pl[pl.length-1][0])yf[x]=pl[pl.length-1][1]+(x-pl[pl.length-1][0])*Rw.slope;
     else{while(pl[k+1][0]<x)k++;const a=pl[k],b=pl[k+1];yf[x]=a[1]+(b[1]-a[1])*(x-a[0])/Math.max(1,b[0]-a[0]);}
     if(yb[x]>=0&&yf[x]<yb[x])yf[x]=yb[x];}
+  // A long oblique edge can sit far above a shallow hull extrapolation, especially
+  // when a cable or a foot changes the global hull. Refine only its supported span.
+  const p0=hull[lo],contactTol=Math.max(1,0.006*wObj),join=Math.max(2,Math.round(0.06*wObj));
+  for(const dir of [-1,1]){
+    const edge=recedingEdge(yb,p0,dir,dir<0?x0:x1,wObj,h);
+    if(!edge)continue;
+    const available=Math.abs((dir<0?x0:x1)-p0[0]);
+    for(let i=0;i<=Math.min(available,edge.len+join);i++){
+      const x=p0[0]+dir*i,y=yb[x];
+      if(y<0)continue;
+      // Use the straight fit as a guide, but limit the separation from the real
+      // base. Blend the ends so fitting one side never creates an abrupt seam.
+      const target=Math.max(y,Math.min(y+contactTol,edge.intercept+edge.slope*i));
+      const blend=Math.min(1,i/join,Math.max(0,(edge.len+join-i)/join));
+      yf[x]=Math.max(y,yf[x]+(target-yf[x])*blend);
+    }
+  }
   return{yb,yf,x0,x1};
 }
 function blur3(a,W,H,r){return boxBlur(boxBlur(boxBlur(a,W,H,r),W,H,r),W,H,r);}
@@ -1185,16 +1232,17 @@ async function runModel(src,net,tick){
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const CFG=window.LIGHTBOX_CONFIG||{};
 const IS_ARTIFACT=!!(window.claude&&window.claude.use);
+// The blank editor is a template for newly uploaded photos, not the last edited photo.
+const newStage=Object.assign({},STAGE_DEF),newSet=Object.assign({},DEF);
 const st={items:[],cur:-1,src:null,alpha:null,obj:null,base:null,view:'box',tool:null,
-  stage:Object.assign({},STAGE_DEF),busy:false,pending:false,cropMode:false,markMsg:'',nextId:1};
-let lastSet=Object.assign({},DEF);
+  stage:newStage,busy:false,pending:false,cropMode:false,markMsg:'',nextId:1,selection:0};
 const LKEYS=['lStr','lSoft','lSpec','lRim','lWarm','lDepth','lRound'],WKEYS=['wSize','wAmp','wSpread','wChop'];
-try{const s=JSON.parse(localStorage.getItem('vlb-stage4')||'null');if(s&&typeof s==='object')Object.assign(st.stage,s);}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('vlb-new-photo-stage')||'null');if(s&&typeof s==='object')Object.assign(newStage,s);}catch(e){}
 const view=$('#view'),vctx=view.getContext('2d'),stageEl=$('#stage');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const status=t=>{$('#status').textContent=t||'';};
 const item=()=>st.items[st.cur]||null;
-const curSet=()=>item()?item().set:lastSet;
+const curSet=()=>item()?item().set:newSet;
 const toU8=f=>{const u=new Uint8Array(f.length);for(let i=0;i<f.length;i++)u[i]=Math.round(f[i]*255);return u;};
 const fromU8=u=>{const f=new Float32Array(u.length);for(let i=0;i<u.length;i++)f[i]=u[i]/255;return f;};
 function makeGL(){const c=document.createElement('canvas');
@@ -1249,7 +1297,7 @@ function outputs(){
   $('#o-brush').textContent=$('#brush').value+' px';
   for(const k of LKEYS.concat(WKEYS))$('#o-'+k).textContent=k==='lWarm'?(g[k]>0?'+'+g[k]:g[k]):g[k]+'%';
 }
-function setCut(k,v){curSet()[k]=v;lastSet=Object.assign({},curSet());}
+function setCut(k,v){curSet()[k]=v;}
 $$('#method button').forEach(b=>b.addEventListener('click',()=>{setCut('method',b.dataset.m);syncControls();schedule();}));
 for(const k of['sens','shadow','snap','shrink','feather','glassAmt'])$('#'+k).addEventListener('input',e=>{setCut(k,+e.target.value);outputs();schedule(140);});
 for(const k of['despill','fill','stray','clean','glass','smart'])$('#'+k).addEventListener('change',e=>{setCut(k,e.target.checked);syncControls();schedule();});
@@ -1279,11 +1327,14 @@ pad.addEventListener('pointermove',e=>{if(padDrag)aim(e);});pad.addEventListener
 pad.addEventListener('keydown',e=>{const g=st.stage,k=e.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k))return;e.preventDefault();
   if(k==='ArrowLeft')g.lAz=(g.lAz+10)%360;if(k==='ArrowRight')g.lAz=(g.lAz+350)%360;if(k==='ArrowUp')g.lEl=Math.min(90,g.lEl+5);if(k==='ArrowDown')g.lEl=Math.max(0,g.lEl-5);
   if(g.light!=='custom'){g.light='custom';$('#light').value='custom';}drawPad();stageChanged();});
-$('#frame').addEventListener('change',e=>{st.stage.frame=e.target.value;let n=0;st.items.forEach(it=>{if(it.crop){it.crop=null;n++;}});
-  syncControls();stageChanged();if(n)status('Crops reset for the new frame shape');});
+$('#frame').addEventListener('change',e=>{const it=item(),hadCrop=!!(it&&it.crop);st.stage.frame=e.target.value;
+  if(hadCrop)it.crop=st.cropMode?{x:0,y:0,w:1,h:1}:null;
+  syncControls();stageChanged();if(hadCrop)status('Crop reset for the new frame shape');});
 $('#size').addEventListener('change',e=>{st.stage.size=e.target.value;saveStage();});
 $('#brush').addEventListener('input',outputs);
-function saveStage(){try{localStorage.setItem('vlb-stage4',JSON.stringify(st.stage));}catch(e){}}
+// An active photo owns its stage object; editing it already saves its settings.
+// Only explicitly configured blank-editor defaults persist for future imports.
+function saveStage(){if(!item())try{localStorage.setItem('vlb-new-photo-stage',JSON.stringify(newStage));}catch(e){}}
 let stageRaf=0;
 function stageChanged(){saveStage();if(stageRaf)return;stageRaf=requestAnimationFrame(()=>{stageRaf=0;if(st.view==='box'||st.view==='depth')render();});}
 
@@ -1313,7 +1364,7 @@ function updateHint(){
 
 /* ---------- rendering ---------- */
 function render(){
-  const it=item();$('#empty').hidden=!!it;view.style.visibility=it?'visible':'hidden';
+  const it=item();$('#empty').hidden=!!it;view.style.visibility=it&&st.src&&st.alpha?'visible':'hidden';
   $$('.tab').forEach(t=>{if(t.dataset.view!=='box'){t.disabled=!it;t.title=it?'':'Open a photo first';}});
   if(!it&&st.view!=='box'){st.view='box';$$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.view==='box'));stageEl.classList.remove('painting');}
   if(!it||!st.src||!st.alpha){placeCrop();return;}
@@ -1342,21 +1393,22 @@ function render(){
 let timer=0;
 function schedule(ms=40){clearTimeout(timer);timer=setTimeout(recompute,ms);}
 async function recompute(){
-  const it=item();if(!it||!st.src)return;if(st.busy){st.pending=true;return;}
+  const it=item(),src=st.src;if(!it||!src)return;if(st.busy){st.pending=true;return;}
   st.busy=true;await wait(10);
+  const active=()=>it===item()&&src===st.src;
   try{
-    const src=st.src;
+    if(!active())return;
     if(it.set.method==='model'&&!src.prob){
       status('Loading model…');const net=await getNet(makeGL);
-      await runModel(src,net,async f=>{status(`Finding the object… ${Math.round(f*100)}%`);await wait(0);});
+      await runModel(src,net,async f=>{if(active())status(`Finding the object… ${Math.round(f*100)}%`);await wait(0);});
       it.prob=toU8(src.prob);
-      if(src!==st.src){st.busy=false;schedule(0);return;}
+      if(!active())return;
     }
     const t0=performance.now();
     st.alpha=computeAlpha(src,it.strokes,it.set);st.obj=buildObject(src,st.alpha,false,it.set);render();
     const ms=Math.round(performance.now()-t0);status(st.markMsg?`${st.markMsg} (${ms} ms)`:'Ready');st.markMsg='';
-  }catch(e){console.error(e);status('That didn’t work. Try another cutout method under Advanced.');}
-  st.busy=false;if(st.pending){st.pending=false;schedule(0);}
+  }catch(e){console.error(e);if(active())status('That didn’t work. Try another cutout method under Advanced.');}
+  finally{st.busy=false;if(st.pending){st.pending=false;schedule(0);}}
 }
 
 /* ---------- painting ---------- */
@@ -1426,8 +1478,9 @@ function decodeImage(ref){
     im.onload=()=>{const c=mk(im.naturalWidth,im.naturalHeight);c.getContext('2d').drawImage(im,0,0);if(typeof ref!=='string')URL.revokeObjectURL(url);res(c);};
     im.onerror=()=>{if(typeof ref!=='string')URL.revokeObjectURL(url);rej(new Error('decode'));};im.src=url;});
 }
-function addItem(name,ref,set){
-  const it={id:st.nextId++,name,ref,set:Object.assign({},DEF,set||lastSet),strokes:null,prob:null,crop:null,thumb:null,plateRef:null};
+function addItem(name,ref,set,stage){
+  const it={id:st.nextId++,name,ref,set:Object.assign({},DEF,set||newSet),stage:Object.assign({},STAGE_DEF,stage||newStage),
+    strokes:null,prob:null,crop:null,thumb:null,plateRef:null};
   st.items.push(it);
   decodeImage(ref).then(c=>{it.thumb=scaleTo(c,200);renderStrip();}).catch(()=>{});
   return st.items.length-1;
@@ -1441,21 +1494,28 @@ async function addFiles(files){
 async function select(i){
   if(i<0||i>=st.items.length)return;
   if(st.cropMode)toggleCrop(false);
-  st.cur=i;st.src=null;st.alpha=null;st.obj=null;undo.length=0;$('#undoMark').disabled=true;$('#fallback').hidden=true;
-  const it=item();renderStrip();syncControls();render();status('Opening…');
-  let c;try{c=await decodeImage(it.ref);}catch(e){status('This file couldn’t be opened. Export it as JPG or PNG and try again.');return;}
-  if(st.cur!==i)return;
+  // Check identity and a selection token, not just an index: indices may change
+  // while an image is decoding, or the user may switch away and back quickly.
+  const selection=++st.selection,it=st.items[i],active=()=>selection===st.selection&&it===item();
+  clearTimeout(timer);st.pending=false;drawing=false;drag=null;st.markMsg='';
+  st.cur=i;st.stage=it.stage;st.src=null;st.alpha=null;st.obj=null;st.base=null;
+  undo.length=0;$('#undoMark').disabled=true;$('#fallback').hidden=true;
+  renderStrip();syncControls();render();status('Opening…');
+  let c;try{c=await decodeImage(it.ref);}catch(e){if(active())status('This file couldn’t be opened. Export it as JPG or PNG and try again.');return;}
+  if(!active())return;
   const src=readSource(c,it.name,1000,true);
   if(it.prob&&it.prob.length===src.N)src.prob=fromU8(it.prob);
   if(!it.strokes||it.strokes.length!==src.N)it.strokes=new Uint8Array(src.N);
   if(it.plateRef){try{attachPlate(src,await decodeImage(it.plateRef));}catch(e){}}
-  if(st.cur!==i)return;
+  if(!active())return;
   st.src=src;syncControls();schedule(0);
 }
 function removeItem(i){
+  if(i===st.cur&&st.cropMode)toggleCrop(false);
   st.items.splice(i,1);
-  if(!st.items.length){st.cur=-1;st.src=null;st.alpha=null;st.obj=null;renderStrip();syncControls();render();status('');return;}
-  if(i<st.cur)st.cur--;else if(i===st.cur)select(Math.min(i,st.items.length-1));
+  if(!st.items.length){st.selection++;clearTimeout(timer);st.pending=false;drawing=false;drag=null;st.cur=-1;st.stage=newStage;st.src=null;st.alpha=null;st.obj=null;st.base=null;
+    renderStrip();syncControls();render();status('');return;}
+  if(i<st.cur)st.cur--;else if(i===st.cur){st.cur=-1;select(Math.min(i,st.items.length-1));}
   renderStrip();syncControls();
 }
 function renderStrip(){
@@ -1472,10 +1532,10 @@ function renderStrip(){
 }
 $('#fileEmpty').addEventListener('change',e=>{addFiles(e.target.files);e.target.value='';});
 $('#plateFile').addEventListener('change',async e=>{
-  const f=e.target.files[0],it=item();e.target.value='';if(!f||!it||!st.src)return;
-  try{const c=await decodeImage(f);it.plateRef=f;attachPlate(st.src,c);syncControls();
-    if(Math.abs(st.src.W/st.src.H-c.width/c.height)/(st.src.W/st.src.H)>0.03)status('The empty-scene photo has a different shape; results may be off.');schedule(0);}
-  catch(err){status('This file couldn’t be opened. Export it as JPG or PNG and try again.');}
+  const f=e.target.files[0],it=item(),src=st.src;e.target.value='';if(!f||!it||!src)return;
+  try{const c=await decodeImage(f);it.plateRef=f;if(it!==item()||!st.src)return;const current=st.src;attachPlate(current,c);syncControls();
+    if(Math.abs(current.W/current.H-c.width/c.height)/(current.W/current.H)>0.03)status('The empty-scene photo has a different shape; results may be off.');schedule(0);}
+  catch(err){if(it===item())status('This file couldn’t be opened. Export it as JPG or PNG and try again.');}
 });
 let dragDepth=0;const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
 stageEl.addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();dragDepth++;stageEl.classList.add('dragging');});
@@ -1512,17 +1572,18 @@ const pngName=it=>(it.name||'photo').replace(/\.[^.]+$/,'').replace(/[^\w\- ]+/g
 const canvasBlob=c=>new Promise(r=>c.toBlob(r,'image/png'));
 const blobBytes=b=>b.arrayBuffer?b.arrayBuffer().then(x=>new Uint8Array(x)):new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(new Uint8Array(fr.result));fr.onerror=rej;fr.readAsArrayBuffer(b);});
 async function renderFull(it){
-  let src,alpha;
-  if(it===item()&&st.src&&st.alpha){src=st.src;alpha=st.alpha;}
+  const stage=Object.assign({},it.stage),cut=Object.assign({},it.set),crop=it.crop&&Object.assign({},it.crop);
+  let src;
+  if(it===item()&&st.src)src=st.src;
   else{const c=await decodeImage(it.ref);src=readSource(c,it.name,1000,true);
     if(it.prob&&it.prob.length===src.N)src.prob=fromU8(it.prob);
-    else if(it.set.method==='model'){const net=await getNet(makeGL);await runModel(src,net,async()=>{await wait(0);});it.prob=toU8(src.prob);}
-    if(!it.strokes||it.strokes.length!==src.N)it.strokes=new Uint8Array(src.N);
-    if(it.plateRef)attachPlate(src,await decodeImage(it.plateRef));
-    alpha=computeAlpha(src,it.strokes,it.set);}
-  let out=composite(buildObject(src,alpha,true,it.set),st.stage,null);
-  if(it.crop)out=cropCanvas(out,it.crop);
-  if(st.stage.size!=='native')out=scaleTo(out,+st.stage.size);
+    if(it.plateRef)attachPlate(src,await decodeImage(it.plateRef));}
+  if(!src.prob&&cut.method==='model'){const net=await getNet(makeGL);await runModel(src,net,async()=>{await wait(0);});it.prob=toU8(src.prob);}
+  if(!it.strokes||it.strokes.length!==src.N)it.strokes=new Uint8Array(src.N);
+  const alpha=computeAlpha(src,it.strokes,cut);
+  let out=composite(buildObject(src,alpha,true,cut),stage,null);
+  if(crop)out=cropCanvas(out,crop);
+  if(stage.size!=='native')out=scaleTo(out,+stage.size);
   return out;
 }
 $('#save').addEventListener('click',async()=>{
@@ -1554,10 +1615,13 @@ async function loadExamples(){
 let EXAMPLES=[];
 const link=(href,text)=>{const a=document.createElement('a');a.href=href;a.textContent=text;a.rel='noopener';a.target='_blank';return a;};
 function creditInto(el,e){el.append('“');el.append(link(e.source,e.origTitle||e.title));el.append('” by ');el.append(link(e.authorUrl,e.author));el.append(', ');el.append(link(e.licenseUrl,e.license));}
-function openExample(i){const ex=EXAMPLES[i];
-  if(ex.preview){const size=st.stage.size;st.stage=Object.assign({},STAGE_DEF,ex.preview,{size});saveStage();syncControls();if(st.view==='box')render();}
+function openExample(i){const ex=EXAMPLES[i];if(!ex)return;
+  // First open uses the example's own complete preset; reopening an edited
+  // example selects its existing history entry without overwriting the edits.
   const at=st.items.findIndex(it=>it.ref===ex.ref);
-  if(at>=0)select(at);else{const n=addItem(ex.title,ex.ref,Object.assign({},DEF,ex.set));renderStrip();select(n);}
+  const n=at>=0?at:addItem(ex.title,ex.ref,Object.assign({},DEF,ex.set),Object.assign({},STAGE_DEF,{frame:'1:1'},ex.preview));
+  if(n!==st.cur)select(n);
+  setView('box');
   window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
 async function buildExamples(){
   EXAMPLES=await loadExamples();const grid=$('#ex'),tries=$('#tries');

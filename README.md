@@ -20,7 +20,7 @@ A small trained segmentation network finds the object, a color-guided filter sna
 - **Smart lighting.** Relight the object with presets (soft studio, top, side, dramatic, rim) or aim a key light on a sphere and set strength, softness, shine, rim light, warmth, depth shading and roundness. A Depth view shows the estimated surface.
 - **Lightbox looks.** Black or white, soft light falloff, a floor shadow or glow that follows the object's contact line (and falls away from the light), and glossy, mirror or water reflections mirrored about each part's own floor line. Water has ripple size, strength, spread, choppiness and color.
 - **Frame and crop.** Fit, 1:1, 4:5, 3:2 or 16:9, margin, and a draggable crop per photo.
-- **Batches.** Open several photos, give them one consistent look, and save them all as a ZIP of PNGs.
+- **Batches.** Open several photos, edit their looks independently, return to each photo’s saved settings, and export them all as a ZIP of PNGs. Examples open with their original presets; reopening an edited example restores its edits.
 - **Classic methods too.** Dark backdrop, colored backdrop (chroma key), empty-scene difference matte, and a GrabCut-style color model, under Advanced.
 
 Shortcuts: K keep, X remove, E erase, `[` `]` brush size, Ctrl/⌘ Z undo, C crop, 1 2 3 4 views, ← → photos, Esc to stop.
@@ -34,7 +34,7 @@ Shortcuts: K keep, X remove, E erase, `[` `]` brush size, Ctrl/⌘ Z undo, C cro
 | Edges | A color-guided filter aligns the mask with edges in the photo; edge pixels take their color from nearby object pixels so the old background doesn't fringe the outline. |
 | Glass | Inside the object's convex outline, the backdrop is interpolated row by row from either side and each pixel is unmixed from it, with a threshold set from the photo's measured noise. |
 | Lighting | A height field is estimated by inflating the silhouette into a rounded slab (curved near the outline, flat inside; Roundness sets the bevel) plus fine relief from the photo's luminance detail. Its normals are shaded with a wrapped Lambert key light, Blinn-Phong shine, a rim term and ambient occlusion; the result only scales the real pixels' brightness and color, normalized to keep overall exposure. |
-| Floor | The lower convex envelope of the object's bottom contour approximates where it touches the ground. Shadows, glow and reflections are built from that line. |
+| Floor | The lower convex envelope estimates the object's contact with the ground. Long receding base edges are refined against the actual silhouette, while rounded sides retain the conservative estimate. Shadows, glow and reflections use the same floor line. |
 
 ## Develop
 
@@ -54,7 +54,7 @@ src/            index.html, styles.css, js/core.js (image processing), js/engine
 model/          u2netp.graph.json + u2netp.f16.bin (see model/README.md)
 examples/       example photos and examples.json
 tools/          build.py, export_model.py, make_reference.py
-tests/          engine.test.js
+tests/          engine.test.js, floor.test.js, history.test.js
 docs/           built website served by GitHub Pages (includes CNAME)
 dist/           built single-file version that works offline
 site.json       domain, repository URL and page description used by the build
@@ -67,6 +67,8 @@ pip install onnx onnxruntime numpy pillow
 python3 tools/export_model.py      # downloads u2netp.onnx and regenerates model/ (byte-identical to what's committed)
 python3 tools/make_reference.py    # ONNX Runtime output for an example photo
 node tests/engine.test.js          # compares the JavaScript engine with it
+node tests/floor.test.js           # standalone floor/reflection geometry checks
+node tests/history.test.js         # per-photo settings, switching and export checks
 ```
 
 Expected: `PASS  mean |diff| 0.002…`. The small residual comes from storing weights as float16.

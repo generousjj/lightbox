@@ -47,12 +47,26 @@ runtime = {'repo': cfg.get('repo', ''), 'domain': cfg.get('domain', ''), 'basePa
 
 # ---------- website ----------
 url = 'https://' + cfg['domain'] + '/' if cfg.get('domain') else ''
+social_path = P('social.png')
+social_meta = []
+if url and os.path.exists(social_path):
+    social_url = cfg.get('ogImage') or url + 'social.png'
+    social_url += ('&' if '?' in social_url else '?') + 'v=' + hashlib.sha1(open(social_path, 'rb').read()).hexdigest()[:10]
+    social_alt = 'Green retro phone on its original white background and shown with a glossy reflection on a black lightbox floor'
+    social_meta = [
+        f'<meta property="og:image" content="{social_url}">',
+        '<meta property="og:image:width" content="1200">',
+        '<meta property="og:image:height" content="630">',
+        f'<meta property="og:image:alt" content="{social_alt}">',
+        f'<meta name="twitter:image" content="{social_url}">',
+        f'<meta name="twitter:image:alt" content="{social_alt}">',
+    ]
 site_head = '\n'.join([
     f'<meta name="description" content="{desc}">',
     '<meta property="og:title" content="Virtual Lightbox">',
     f'<meta property="og:description" content="{desc}">',
     f'<meta property="og:url" content="{url}">' if url else '',
-    f'<meta property="og:image" content="{cfg.get("ogImage") or url + "social.png"}">' if url and os.path.exists(P('social.png')) else '',
+    *social_meta,
     '<meta name="twitter:card" content="summary_large_image">',
     favicon_site,
 ])

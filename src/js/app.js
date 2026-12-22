@@ -3,16 +3,17 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const CFG=window.LIGHTBOX_CONFIG||{};
 const IS_ARTIFACT=!!(window.claude&&window.claude.use);
+// The blank editor is a template for newly uploaded photos, not the last edited photo.
+const newStage=Object.assign({},STAGE_DEF),newSet=Object.assign({},DEF);
 const st={items:[],cur:-1,src:null,alpha:null,obj:null,base:null,view:'box',tool:null,
-  stage:Object.assign({},STAGE_DEF),busy:false,pending:false,cropMode:false,markMsg:'',nextId:1};
-let lastSet=Object.assign({},DEF);
+  stage:newStage,busy:false,pending:false,cropMode:false,markMsg:'',nextId:1,selection:0};
 const LKEYS=['lStr','lSoft','lSpec','lRim','lWarm','lDepth','lRound'],WKEYS=['wSize','wAmp','wSpread','wChop'];
-try{const s=JSON.parse(localStorage.getItem('vlb-stage4')||'null');if(s&&typeof s==='object')Object.assign(st.stage,s);}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('vlb-new-photo-stage')||'null');if(s&&typeof s==='object')Object.assign(newStage,s);}catch(e){}
 const view=$('#view'),vctx=view.getContext('2d'),stageEl=$('#stage');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const status=t=>{$('#status').textContent=t||'';};
 const item=()=>st.items[st.cur]||null;
-const curSet=()=>item()?item().set:lastSet;
+const curSet=()=>item()?item().set:newSet;
 const toU8=f=>{const u=new Uint8Array(f.length);for(let i=0;i<f.length;i++)u[i]=Math.round(f[i]*255);return u;};
 const fromU8=u=>{const f=new Float32Array(u.length);for(let i=0;i<u.length;i++)f[i]=u[i]/255;return f;};
 function makeGL(){const c=document.createElement('canvas');
@@ -67,7 +68,7 @@ function outputs(){
   $('#o-brush').textContent=$('#brush').value+' px';
   for(const k of LKEYS.concat(WKEYS))$('#o-'+k).textContent=k==='lWarm'?(g[k]>0?'+'+g[k]:g[k]):g[k]+'%';
 }
-function setCut(k,v){curSet()[k]=v;lastSet=Object.assign({},curSet());}
+function setCut(k,v){curSet()[k]=v;}
 $$('#method button').forEach(b=>b.addEventListener('click',()=>{setCut('method',b.dataset.m);syncControls();schedule();}));
 for(const k of['sens','shadow','snap','shrink','feather','glassAmt'])$('#'+k).addEventListener('input',e=>{setCut(k,+e.target.value);outputs();schedule(140);});
 for(const k of['despill','fill','stray','clean','glass','smart'])$('#'+k).addEventListener('change',e=>{setCut(k,e.target.checked);syncControls();schedule();});
@@ -97,11 +98,14 @@ pad.addEventListener('pointermove',e=>{if(padDrag)aim(e);});pad.addEventListener
 pad.addEventListener('keydown',e=>{const g=st.stage,k=e.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k))return;e.preventDefault();
   if(k==='ArrowLeft')g.lAz=(g.lAz+10)%360;if(k==='ArrowRight')g.lAz=(g.lAz+350)%360;if(k==='ArrowUp')g.lEl=Math.min(90,g.lEl+5);if(k==='ArrowDown')g.lEl=Math.max(0,g.lEl-5);
   if(g.light!=='custom'){g.light='custom';$('#light').value='custom';}drawPad();stageChanged();});
-$('#frame').addEventListener('change',e=>{st.stage.frame=e.target.value;let n=0;st.items.forEach(it=>{if(it.crop){it.crop=null;n++;}});
-  syncControls();stageChanged();if(n)status('Crops reset for the new frame shape');});
+$('#frame').addEventListener('change',e=>{const it=item(),hadCrop=!!(it&&it.crop);st.stage.frame=e.target.value;
+  if(hadCrop)it.crop=st.cropMode?{x:0,y:0,w:1,h:1}:null;
+  syncControls();stageChanged();if(hadCrop)status('Crop reset for the new frame shape');});
 $('#size').addEventListener('change',e=>{st.stage.size=e.target.value;saveStage();});
 $('#brush').addEventListener('input',outputs);
-function saveStage(){try{localStorage.setItem('vlb-stage4',JSON.stringify(st.stage));}catch(e){}}
+// An active photo owns its stage object; editing it already saves its settings.
+// Only explicitly configured blank-editor defaults persist for future imports.
+function saveStage(){if(!item())try{localStorage.setItem('vlb-new-photo-stage',JSON.stringify(newStage));}catch(e){}}
 let stageRaf=0;
 function stageChanged(){saveStage();if(stageRaf)return;stageRaf=requestAnimationFrame(()=>{stageRaf=0;if(st.view==='box'||st.view==='depth')render();});}
 
@@ -131,7 +135,7 @@ function updateHint(){
 
 /* ---------- rendering ---------- */
 function render(){
-  const it=item();$('#empty').hidden=!!it;view.style.visibility=it?'visible':'hidden';
+  const it=item();$('#empty').hidden=!!it;view.style.visibility=it&&st.src&&st.alpha?'visible':'hidden';
   $$('.tab').forEach(t=>{if(t.dataset.view!=='box'){t.disabled=!it;t.title=it?'':'Open a photo first';}});
   if(!it&&st.view!=='box'){st.view='box';$$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.view==='box'));stageEl.classList.remove('painting');}
   if(!it||!st.src||!st.alpha){placeCrop();return;}
@@ -160,21 +164,22 @@ function render(){
 let timer=0;
 function schedule(ms=40){clearTimeout(timer);timer=setTimeout(recompute,ms);}
 async function recompute(){
-  const it=item();if(!it||!st.src)return;if(st.busy){st.pending=true;return;}
+  const it=item(),src=st.src;if(!it||!src)return;if(st.busy){st.pending=true;return;}
   st.busy=true;await wait(10);
+  const active=()=>it===item()&&src===st.src;
   try{
-    const src=st.src;
+    if(!active())return;
     if(it.set.method==='model'&&!src.prob){
       status('Loading model…');const net=await getNet(makeGL);
-      await runModel(src,net,async f=>{status(`Finding the object… ${Math.round(f*100)}%`);await wait(0);});
+      await runModel(src,net,async f=>{if(active())status(`Finding the object… ${Math.round(f*100)}%`);await wait(0);});
       it.prob=toU8(src.prob);
-      if(src!==st.src){st.busy=false;schedule(0);return;}
+      if(!active())return;
     }
     const t0=performance.now();
     st.alpha=computeAlpha(src,it.strokes,it.set);st.obj=buildObject(src,st.alpha,false,it.set);render();
     const ms=Math.round(performance.now()-t0);status(st.markMsg?`${st.markMsg} (${ms} ms)`:'Ready');st.markMsg='';
-  }catch(e){console.error(e);status('That didn’t work. Try another cutout method under Advanced.');}
-  st.busy=false;if(st.pending){st.pending=false;schedule(0);}
+  }catch(e){console.error(e);if(active())status('That didn’t work. Try another cutout method under Advanced.');}
+  finally{st.busy=false;if(st.pending){st.pending=false;schedule(0);}}
 }
 
 /* ---------- painting ---------- */
@@ -244,8 +249,9 @@ function decodeImage(ref){
     im.onload=()=>{const c=mk(im.naturalWidth,im.naturalHeight);c.getContext('2d').drawImage(im,0,0);if(typeof ref!=='string')URL.revokeObjectURL(url);res(c);};
     im.onerror=()=>{if(typeof ref!=='string')URL.revokeObjectURL(url);rej(new Error('decode'));};im.src=url;});
 }
-function addItem(name,ref,set){
-  const it={id:st.nextId++,name,ref,set:Object.assign({},DEF,set||lastSet),strokes:null,prob:null,crop:null,thumb:null,plateRef:null};
+function addItem(name,ref,set,stage){
+  const it={id:st.nextId++,name,ref,set:Object.assign({},DEF,set||newSet),stage:Object.assign({},STAGE_DEF,stage||newStage),
+    strokes:null,prob:null,crop:null,thumb:null,plateRef:null};
   st.items.push(it);
   decodeImage(ref).then(c=>{it.thumb=scaleTo(c,200);renderStrip();}).catch(()=>{});
   return st.items.length-1;
@@ -259,21 +265,28 @@ async function addFiles(files){
 async function select(i){
   if(i<0||i>=st.items.length)return;
   if(st.cropMode)toggleCrop(false);
-  st.cur=i;st.src=null;st.alpha=null;st.obj=null;undo.length=0;$('#undoMark').disabled=true;$('#fallback').hidden=true;
-  const it=item();renderStrip();syncControls();render();status('Opening…');
-  let c;try{c=await decodeImage(it.ref);}catch(e){status('This file couldn’t be opened. Export it as JPG or PNG and try again.');return;}
-  if(st.cur!==i)return;
+  // Check identity and a selection token, not just an index: indices may change
+  // while an image is decoding, or the user may switch away and back quickly.
+  const selection=++st.selection,it=st.items[i],active=()=>selection===st.selection&&it===item();
+  clearTimeout(timer);st.pending=false;drawing=false;drag=null;st.markMsg='';
+  st.cur=i;st.stage=it.stage;st.src=null;st.alpha=null;st.obj=null;st.base=null;
+  undo.length=0;$('#undoMark').disabled=true;$('#fallback').hidden=true;
+  renderStrip();syncControls();render();status('Opening…');
+  let c;try{c=await decodeImage(it.ref);}catch(e){if(active())status('This file couldn’t be opened. Export it as JPG or PNG and try again.');return;}
+  if(!active())return;
   const src=readSource(c,it.name,1000,true);
   if(it.prob&&it.prob.length===src.N)src.prob=fromU8(it.prob);
   if(!it.strokes||it.strokes.length!==src.N)it.strokes=new Uint8Array(src.N);
   if(it.plateRef){try{attachPlate(src,await decodeImage(it.plateRef));}catch(e){}}
-  if(st.cur!==i)return;
+  if(!active())return;
   st.src=src;syncControls();schedule(0);
 }
 function removeItem(i){
+  if(i===st.cur&&st.cropMode)toggleCrop(false);
   st.items.splice(i,1);
-  if(!st.items.length){st.cur=-1;st.src=null;st.alpha=null;st.obj=null;renderStrip();syncControls();render();status('');return;}
-  if(i<st.cur)st.cur--;else if(i===st.cur)select(Math.min(i,st.items.length-1));
+  if(!st.items.length){st.selection++;clearTimeout(timer);st.pending=false;drawing=false;drag=null;st.cur=-1;st.stage=newStage;st.src=null;st.alpha=null;st.obj=null;st.base=null;
+    renderStrip();syncControls();render();status('');return;}
+  if(i<st.cur)st.cur--;else if(i===st.cur){st.cur=-1;select(Math.min(i,st.items.length-1));}
   renderStrip();syncControls();
 }
 function renderStrip(){
@@ -290,10 +303,10 @@ function renderStrip(){
 }
 $('#fileEmpty').addEventListener('change',e=>{addFiles(e.target.files);e.target.value='';});
 $('#plateFile').addEventListener('change',async e=>{
-  const f=e.target.files[0],it=item();e.target.value='';if(!f||!it||!st.src)return;
-  try{const c=await decodeImage(f);it.plateRef=f;attachPlate(st.src,c);syncControls();
-    if(Math.abs(st.src.W/st.src.H-c.width/c.height)/(st.src.W/st.src.H)>0.03)status('The empty-scene photo has a different shape; results may be off.');schedule(0);}
-  catch(err){status('This file couldn’t be opened. Export it as JPG or PNG and try again.');}
+  const f=e.target.files[0],it=item(),src=st.src;e.target.value='';if(!f||!it||!src)return;
+  try{const c=await decodeImage(f);it.plateRef=f;if(it!==item()||!st.src)return;const current=st.src;attachPlate(current,c);syncControls();
+    if(Math.abs(current.W/current.H-c.width/c.height)/(current.W/current.H)>0.03)status('The empty-scene photo has a different shape; results may be off.');schedule(0);}
+  catch(err){if(it===item())status('This file couldn’t be opened. Export it as JPG or PNG and try again.');}
 });
 let dragDepth=0;const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
 stageEl.addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();dragDepth++;stageEl.classList.add('dragging');});
@@ -330,17 +343,18 @@ const pngName=it=>(it.name||'photo').replace(/\.[^.]+$/,'').replace(/[^\w\- ]+/g
 const canvasBlob=c=>new Promise(r=>c.toBlob(r,'image/png'));
 const blobBytes=b=>b.arrayBuffer?b.arrayBuffer().then(x=>new Uint8Array(x)):new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(new Uint8Array(fr.result));fr.onerror=rej;fr.readAsArrayBuffer(b);});
 async function renderFull(it){
-  let src,alpha;
-  if(it===item()&&st.src&&st.alpha){src=st.src;alpha=st.alpha;}
+  const stage=Object.assign({},it.stage),cut=Object.assign({},it.set),crop=it.crop&&Object.assign({},it.crop);
+  let src;
+  if(it===item()&&st.src)src=st.src;
   else{const c=await decodeImage(it.ref);src=readSource(c,it.name,1000,true);
     if(it.prob&&it.prob.length===src.N)src.prob=fromU8(it.prob);
-    else if(it.set.method==='model'){const net=await getNet(makeGL);await runModel(src,net,async()=>{await wait(0);});it.prob=toU8(src.prob);}
-    if(!it.strokes||it.strokes.length!==src.N)it.strokes=new Uint8Array(src.N);
-    if(it.plateRef)attachPlate(src,await decodeImage(it.plateRef));
-    alpha=computeAlpha(src,it.strokes,it.set);}
-  let out=composite(buildObject(src,alpha,true,it.set),st.stage,null);
-  if(it.crop)out=cropCanvas(out,it.crop);
-  if(st.stage.size!=='native')out=scaleTo(out,+st.stage.size);
+    if(it.plateRef)attachPlate(src,await decodeImage(it.plateRef));}
+  if(!src.prob&&cut.method==='model'){const net=await getNet(makeGL);await runModel(src,net,async()=>{await wait(0);});it.prob=toU8(src.prob);}
+  if(!it.strokes||it.strokes.length!==src.N)it.strokes=new Uint8Array(src.N);
+  const alpha=computeAlpha(src,it.strokes,cut);
+  let out=composite(buildObject(src,alpha,true,cut),stage,null);
+  if(crop)out=cropCanvas(out,crop);
+  if(stage.size!=='native')out=scaleTo(out,+stage.size);
   return out;
 }
 $('#save').addEventListener('click',async()=>{
@@ -372,10 +386,13 @@ async function loadExamples(){
 let EXAMPLES=[];
 const link=(href,text)=>{const a=document.createElement('a');a.href=href;a.textContent=text;a.rel='noopener';a.target='_blank';return a;};
 function creditInto(el,e){el.append('“');el.append(link(e.source,e.origTitle||e.title));el.append('” by ');el.append(link(e.authorUrl,e.author));el.append(', ');el.append(link(e.licenseUrl,e.license));}
-function openExample(i){const ex=EXAMPLES[i];
-  if(ex.preview){const size=st.stage.size;st.stage=Object.assign({},STAGE_DEF,ex.preview,{size});saveStage();syncControls();if(st.view==='box')render();}
+function openExample(i){const ex=EXAMPLES[i];if(!ex)return;
+  // First open uses the example's own complete preset; reopening an edited
+  // example selects its existing history entry without overwriting the edits.
   const at=st.items.findIndex(it=>it.ref===ex.ref);
-  if(at>=0)select(at);else{const n=addItem(ex.title,ex.ref,Object.assign({},DEF,ex.set));renderStrip();select(n);}
+  const n=at>=0?at:addItem(ex.title,ex.ref,Object.assign({},DEF,ex.set),Object.assign({},STAGE_DEF,{frame:'1:1'},ex.preview));
+  if(n!==st.cur)select(n);
+  setView('box');
   window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
 async function buildExamples(){
   EXAMPLES=await loadExamples();const grid=$('#ex'),tries=$('#tries');
