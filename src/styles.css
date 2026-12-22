@@ -124,3 +124,5 @@ footer strong{color:var(--ink);font-weight:650}
 details.adv{margin-top:14px;border-top:1px dashed var(--line);padding-top:10px}
 details.adv summary{cursor:pointer;font-weight:650;font-size:13.5px;color:var(--muted)}
 details.adv[open] summary{color:var(--ink);margin-bottom:10px}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.brand .mark{width:clamp(40px,5vw,54px);height:auto;flex:none;border-radius:22%}

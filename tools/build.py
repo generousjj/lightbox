@@ -34,7 +34,10 @@ def inline(page, head, data, runtime_cfg):
     return page
 
 desc = cfg.get('description', '')
-favicon = "<link rel=\"icon\" href=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔦</text></svg>\">"
+from urllib.parse import quote
+fav_svg = read('src/assets/favicon.svg')
+favicon_site = '<link rel="icon" href="favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="apple-touch-icon.png">\n<meta name="theme-color" content="#000000">'
+favicon_inline = '<link rel="icon" href="data:image/svg+xml,' + quote(' '.join(fav_svg.split())) + '">'
 runtime = {'repo': cfg.get('repo', ''), 'domain': cfg.get('domain', ''), 'basePath': cfg.get('basePath', '')}
 
 # ---------- website ----------
@@ -46,7 +49,7 @@ site_head = '\n'.join([
     f'<meta property="og:url" content="{url}">' if url else '',
     f'<meta property="og:image" content="{cfg.get("ogImage") or url + "social.png"}">' if url else '',
     '<meta name="twitter:card" content="summary_large_image">',
-    favicon,
+    favicon_site,
 ])
 out = P('docs')
 for sub in ('model', 'examples'):
@@ -63,6 +66,8 @@ if cfg.get('domain') and cfg.get('githubPagesCname', True):
 elif os.path.exists(cname):
     os.remove(cname)
 open(os.path.join(out, '.nojekyll'), 'w').write('')
+for f in ('favicon.svg', 'logo.svg', 'apple-touch-icon.png', 'icon-512.png'):
+    shutil.copy(P('src', 'assets', f), os.path.join(out, f))
 
 # ---------- single file ----------
 graph = read('model/u2netp.graph.json')
@@ -73,7 +78,7 @@ for e in examples:
 data = ('<script type="application/json" id="net-graph">' + graph + '</script>\n'
         '<script type="text/plain" id="net-w">' + weights + '</script>\n'
         '<script type="application/json" id="examples-data">' + json.dumps(examples).replace('</', '<\\/') + '</script>\n')
-single_head = '\n'.join([f'<meta name="claude:search" content="{cfg.get("search", desc)}">', favicon])
+single_head = '\n'.join([f'<meta name="claude:search" content="{cfg.get("search", desc)}">', favicon_inline])
 os.makedirs(P('dist'), exist_ok=True)
 open(P('dist', 'lightbox.html'), 'w', encoding='utf-8').write(inline(html, single_head, data, runtime))
 

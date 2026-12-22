@@ -1,3 +1,5 @@
+<img src="src/assets/logo.svg" width="88" alt="Virtual Lightbox logo: a white cube under a spotlight in a black box, reflected on the floor">
+
 # Virtual Lightbox
 
 Turn photos of objects into clean black or white lightbox shots, in your browser.
