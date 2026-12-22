@@ -6,6 +6,10 @@ Turn photos of objects into clean black or white lightbox shots, in your browser
 
 **[lightbox.judestjohn.com](https://lightbox.judestjohn.com)**
 
+![A grass-covered Smart car parked on a street (left) and the same photo as a black lightbox shot with a glossy floor reflection, made by this tool (right)](social.png)
+
+<sub>Photo: [“green car”](https://www.flickr.com/photos/wetwebwork/2931296449) by [wetwebwork](https://www.flickr.com/photos/wetwebwork/), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/); right side cut out and relit by Virtual Lightbox.</sub>
+
 A small trained segmentation network finds the object, a color-guided filter snaps the outline to your original pixels, and the object is placed on a lightbox with a floor shadow or glow and optional reflections. Nothing is generated or painted in: every pixel of the object comes from your camera. Photos never leave your device; there is no server.
 
 ## Features
@@ -74,8 +78,8 @@ After editing `src/`, run `python3 tools/build.py` and commit `docs/` along with
 ## Credits
 
 - U²-Net: Xuebin Qin et al., *U²-Net: Going Deeper with Nested U-Structure for Salient Object Detection*, Pattern Recognition 2020. Apache-2.0. ONNX export via [rembg](https://github.com/danielgatis/rembg) (MIT).
-- Example photos: coffee cup by Rachel Michetti (CC0) and Falcon 9 by SpaceX (public domain), both from scikit-image's sample data.
+- Example photos (licensed separately, see [`examples/LICENSES.md`](examples/LICENSES.md)): [“green car”](https://www.flickr.com/photos/wetwebwork/2931296449) by [wetwebwork](https://www.flickr.com/photos/wetwebwork/) and [“5296 WDYBT trim phone green”](https://www.flickr.com/photos/wheredidyoubuythatcom/3830520932) by [WhereDidYouBuyThat.com](https://www.flickr.com/photos/wheredidyoubuythatcom/), both [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/); shown cut out and relit by this tool.
 
 ## License
 
-Apache-2.0. See `LICENSE` and `NOTICE`.
+Code: Apache-2.0. See `LICENSE` and `NOTICE`. Example photos keep their own licenses (`examples/LICENSES.md`).

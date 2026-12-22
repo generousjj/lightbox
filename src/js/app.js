@@ -369,30 +369,33 @@ async function loadExamples(){
   catch(e){return[];}
 }
 let EXAMPLES=[];
+const link=(href,text)=>{const a=document.createElement('a');a.href=href;a.textContent=text;a.rel='noopener';a.target='_blank';return a;};
+function creditInto(el,e){el.append('“');el.append(link(e.source,e.origTitle||e.title));el.append('” by ');el.append(link(e.authorUrl,e.author));el.append(', ');el.append(link(e.licenseUrl,e.license));}
 function openExample(i){const ex=EXAMPLES[i];const at=st.items.findIndex(it=>it.ref===ex.ref);
   if(at>=0)select(at);else{const n=addItem(ex.title,ex.ref,Object.assign({},DEF,ex.set));renderStrip();select(n);}
   window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
 async function buildExamples(){
   EXAMPLES=await loadExamples();const grid=$('#ex'),tries=$('#tries');
-  $('#credits').textContent=EXAMPLES.length?'Example photos: '+EXAMPLES.map(e=>`${e.title.toLowerCase()} (${e.credit.replace(/^Photo: /,'')})`).join('; ')+'.':'';
+  const cr=$('#credits');cr.textContent='';if(EXAMPLES.length){cr.append('Example photos: ');EXAMPLES.forEach((e,i)=>{if(i)cr.append('; ');creditInto(cr,e);});cr.append('. Shown cut out and relit by this tool.');}
   if(!EXAMPLES.length){$('.examples').hidden=true;return;}
   const cards=EXAMPLES.map((ex,i)=>{
     const t=document.createElement('button');t.type='button';t.setAttribute('aria-label',`Try example: ${ex.title}`);const im=document.createElement('img');im.src=ex.ref;im.alt='';t.append(im);
     t.addEventListener('click',()=>openExample(i));tries.append(t);
-    const btn=document.createElement('button');btn.className='ex';btn.type='button';btn.setAttribute('aria-label',`Open example: ${ex.title}`);
+    const card=document.createElement('div');card.className='ex';
+    const btn=document.createElement('button');btn.className='ex-open';btn.type='button';btn.setAttribute('aria-label',`Open example: ${ex.title}`);
     const pair=document.createElement('div');pair.className='pair';const a=document.createElement('div'),b=document.createElement('div');pair.append(a,b);
     const ai=document.createElement('img');ai.src=ex.ref;ai.alt='';ai.style.cssText='width:100%;height:100%;object-fit:cover';a.append(ai);
-    const h=document.createElement('h3');h.textContent=ex.title;const p=document.createElement('p');p.textContent=ex.credit;
-    btn.append(pair,h,p);grid.append(btn);btn.addEventListener('click',()=>openExample(i));return b;});
+    const h=document.createElement('h3');h.textContent=ex.title;const p=document.createElement('p');p.className='credit';creditInto(p,ex);
+    btn.append(pair,h);card.append(btn,p);grid.append(card);btn.addEventListener('click',()=>openExample(i));return b;});
   await wait(400);while(st.busy)await wait(200);
   const net=await getNet(makeGL);
   for(let i=0;i<EXAMPLES.length;i++){
     while(st.busy)await wait(200);
-    try{const ex=EXAMPLES[i],src=readSource(await decodeImage(ex.ref),ex.title,560,false),set=Object.assign({},DEF,ex.set);
+    try{const ex=EXAMPLES[i],src=readSource(await decodeImage(ex.ref),ex.title,820,false),set=Object.assign({},DEF,ex.set);
       await runModel(src,net,async()=>{await wait(0);});
-      const al=computeAlpha(src,new Uint8Array(src.N),set),bg=i===1?'white':'black';
-      const out=composite(buildObject(src,al,false,set),Object.assign({},STAGE_DEF,{frame:'1:1',glow:40,backdrop:bg,reflMode:i===0?'glossy':'none',refl:50}),520);
-      cards[i].style.background=bg==='white'?'#fff':'#000';cards[i].append(out);}catch(e){console.warn(e);}
+      const al=computeAlpha(src,new Uint8Array(src.N),set),look=Object.assign({},STAGE_DEF,{frame:'1:1'},ex.preview||{});
+      const out=composite(buildObject(src,al,false,set),look,520);
+      cards[i].style.background=look.backdrop==='white'?'#fff':'#000';cards[i].append(out);}catch(e){console.warn(e);}
     await wait(30);
   }
 }

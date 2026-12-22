@@ -4,7 +4,7 @@ import os, numpy as np, onnxruntime as ort
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.makedirs(os.path.join(ROOT, 'tests', 'fixtures'), exist_ok=True)
-im = Image.open(os.path.join(ROOT, 'examples', 'coffee.jpg')).convert('RGB').resize((320, 320), Image.BILINEAR)
+im = Image.open(os.path.join(ROOT, 'examples', 'phone.jpg')).convert('RGB').resize((320, 320), Image.BILINEAR)
 a = np.asarray(im).astype(np.float32); a = a / a.max()
 a = (a - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]
 x = a.transpose(2, 0, 1)[None].astype(np.float32)

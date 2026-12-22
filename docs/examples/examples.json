@@ -1,18 +1,48 @@
 [
   {
-    "title": "Coffee cup",
-    "credit": "Photo: Rachel Michetti, CC0",
-    "file": "coffee.jpg",
+    "title": "Grass-covered Smart car",
+    "origTitle": "green car",
+    "file": "car.jpg",
+    "author": "wetwebwork",
+    "authorUrl": "https://www.flickr.com/photos/wetwebwork/",
+    "source": "https://www.flickr.com/photos/wetwebwork/2931296449",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
     "set": {
-      "method": "model"
+      "method": "model",
+      "sens": 12
+    },
+    "preview": {
+      "backdrop": "black",
+      "glow": 40,
+      "reflMode": "glossy",
+      "refl": 55
     }
   },
   {
-    "title": "Falcon 9 on the pad",
-    "credit": "Photo: SpaceX, public domain",
-    "file": "rocket.jpg",
+    "title": "Retro trim phone",
+    "origTitle": "5296 WDYBT trim phone green",
+    "file": "phone.jpg",
+    "author": "WhereDidYouBuyThat.com",
+    "authorUrl": "https://www.flickr.com/photos/wheredidyoubuythatcom/",
+    "source": "https://www.flickr.com/photos/wheredidyoubuythatcom/3830520932",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
     "set": {
       "method": "model"
+    },
+    "preview": {
+      "backdrop": "black",
+      "glow": 45,
+      "light": "soft",
+      "lAz": 135,
+      "lEl": 55,
+      "lStr": 45,
+      "lSoft": 70,
+      "lSpec": 10,
+      "lRim": 0,
+      "lWarm": 0,
+      "lDepth": 35
     }
   }
 ]

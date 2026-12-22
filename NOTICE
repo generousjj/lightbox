@@ -10,6 +10,8 @@ The ONNX export of u2netp was obtained from the rembg project (MIT License,
 https://github.com/danielgatis/rembg) and converted to this repository's format
 by tools/export_model.py (constant-folded graph, float16 weights).
 
-Example photos (examples/):
-  coffee.jpg   Rachel Michetti, CC0, via scikit-image sample data
-  rocket.jpg   SpaceX, public domain, via scikit-image sample data
+Example photos (examples/) are licensed separately; see examples/LICENSES.md:
+  car.jpg    "green car" by wetwebwork, CC BY 2.0, https://www.flickr.com/photos/wetwebwork/2931296449
+  phone.jpg  "5296 WDYBT trim phone green" by WhereDidYouBuyThat.com, CC BY 2.0,
+             https://www.flickr.com/photos/wheredidyoubuythatcom/3830520932
+  Both resized; shown cut out, relit and composited by this tool.

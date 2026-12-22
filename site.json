@@ -5,5 +5,5 @@
   "search": "A background remover and lightbox emulator for photos of objects. A small trained segmentation network finds the object, edges are snapped to the original pixels, and the object is set on a black or white lightbox with floor shadow or glow and glossy, mirror or water reflections. Supports several photos at once, cropping, keep/remove brushes and glass mode, and saves PNGs or a ZIP. Runs in the browser without generative fill.",
   "basePath": "/lightbox",
   "githubPagesCname": false,
-  "ogImage": "https://www.judestjohn.com/lightbox/social.png"
+  "ogImage": "https://lightbox.judestjohn.com/social.png"
 }
