@@ -13,7 +13,7 @@ A small trained segmentation network finds the object, a color-guided filter sna
 ## Features
 
 - **Any photo.** U²-Net-p runs on your GPU through WebGL (about a second), or on the CPU if no GPU is available.
-- **Fix by painting.** Keep and Remove brushes, undo, and keyboard shortcuts.
+- **Smart brush.** Paint roughly: Keep and Remove marks learn the colors you painted, spread to the edges of that part, and ignore spill onto the other side. Where there's no color difference to follow, marks snap to nearby edges. Exact mode, undo and keyboard shortcuts included.
 - **Glass and clear parts.** Estimates the backdrop behind the object and keeps only what differs from it, so acrylic and glass read correctly on black or white.
 - **Lightbox looks.** Black or white, soft light falloff, a floor shadow or glow that follows the object's contact line, and glossy, mirror or water reflections mirrored about each part's own floor line.
 - **Frame and crop.** Fit, 1:1, 4:5, 3:2 or 16:9, margin, and a draggable crop per photo.
@@ -27,6 +27,7 @@ Shortcuts: K keep, X remove, E erase, `[` `]` brush size, Ctrl/⌘ Z undo, C cro
 | Stage | What happens |
 |---|---|
 | Segmentation | U²-Net-p (1.1 M parameters) predicts which pixels belong to the main object. A small custom inference engine (`src/js/engine.js`) runs the network as WebGL shaders, with a plain JavaScript fallback. |
+| Smart brush | Each mark fits a color model to the painted pixels, drops colors that are typical of the other side nearby (spill over an edge), and grows along an edge-weighted geodesic distance through pixels that match. |
 | Edges | A color-guided filter aligns the mask with edges in the photo; edge pixels take their color from nearby object pixels so the old background doesn't fringe the outline. |
 | Glass | Inside the object's convex outline, the backdrop is interpolated row by row from either side and each pixel is unmixed from it, with a threshold set from the photo's measured noise. |
 | Floor | The lower convex envelope of the object's bottom contour approximates where it touches the ground. Shadows, glow and reflections are built from that line. |

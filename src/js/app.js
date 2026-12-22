@@ -41,7 +41,7 @@ function syncControls(){
   $('#shadowRow').hidden=!(s.method==='key'||s.method==='plate');
   $('#despillRow').hidden=s.method!=='key';
   for(const k of['sens','shadow','snap','shrink','feather','glassAmt'])$('#'+k).value=s[k];
-  for(const k of['despill','fill','stray','clean','glass'])$('#'+k).checked=!!s[k];
+  for(const k of['despill','fill','stray','clean','glass'])$('#'+k).checked=!!s[k];$('#smart').checked=s.smart!==false;
   $('#glassRow').hidden=!s.glass;
   $$('#backdrop button').forEach(b=>b.setAttribute('aria-checked',b.dataset.b===g.backdrop));
   $('#grad').checked=g.grad;for(const k of['glow','refl','pad'])$('#'+k).value=g[k];
@@ -64,7 +64,7 @@ function outputs(){
 function setCut(k,v){curSet()[k]=v;lastSet=Object.assign({},curSet());}
 $$('#method button').forEach(b=>b.addEventListener('click',()=>{setCut('method',b.dataset.m);syncControls();schedule();}));
 for(const k of['sens','shadow','snap','shrink','feather','glassAmt'])$('#'+k).addEventListener('input',e=>{setCut(k,+e.target.value);outputs();schedule(140);});
-for(const k of['despill','fill','stray','clean','glass'])$('#'+k).addEventListener('change',e=>{setCut(k,e.target.checked);syncControls();schedule();});
+for(const k of['despill','fill','stray','clean','glass','smart'])$('#'+k).addEventListener('change',e=>{setCut(k,e.target.checked);syncControls();schedule();});
 $$('#backdrop button').forEach(b=>b.addEventListener('click',()=>{st.stage.backdrop=b.dataset.b;syncControls();stageChanged();}));
 for(const k of['glow','refl','pad'])$('#'+k).addEventListener('input',e=>{st.stage[k]=+e.target.value;outputs();stageChanged();});
 $('#grad').addEventListener('change',e=>{st.stage.grad=e.target.checked;stageChanged();});
@@ -96,7 +96,7 @@ function updateHint(){
   else if(st.cropMode)h='Drag the box or its corners to crop. Press C or Done cropping when you’re finished.';
   else if(st.obj&&st.obj.empty&&st.view==='box')h='Nothing was detected as the object. Paint Keep marks on it in Photo view.';
   else h={box:'This is the image you’ll save. Pick Keep or Remove to fix the cutout.',mask:'White is kept, black is removed, grey is a soft edge.',
-    photo:st.tool?'Paint to keep (amber) or remove (blue). Dimmed areas are removed; the cutout updates when you lift.':'Dimmed areas will be removed. Pick Keep or Remove to paint corrections.'}[st.view];
+    photo:st.tool?'Paint roughly to keep (amber) or remove (blue). When you lift, marks snap to edges; dimmed areas are removed.':'Dimmed areas will be removed. Pick Keep or Remove to paint corrections.'}[st.view];
   $('#hint').textContent=h;
 }
 
@@ -113,8 +113,10 @@ function render(){
   }else{
     view.width=s.W;view.height=s.H;const img=vctx.createImageData(s.W,s.H),d=img.data,src=s.data,a=st.alpha,k=it.strokes;
     if(st.view==='mask'){for(let i=0,j=0;i<s.N;i++,j+=4){const v=a[i]*255;d[j]=d[j+1]=d[j+2]=v;d[j+3]=255;}}
-    else{for(let i=0,j=0;i<s.N;i++,j+=4){const m=(1-a[i])*0.72;let r=src[j]*(1-m)+18*m,g=src[j+1]*(1-m)+42*m,b=src[j+2]*(1-m)+96*m;
-        if(k[i]===1){r=r*0.72+227*0.28;g=g*0.72+154*0.28;b=b*0.72+46*0.28;}else if(k[i]===2){r=r*0.72+59*0.28;g=g*0.72+123*0.28;b=b*0.72+224*0.28;}
+    else{const e=!drawing&&s.eff&&s.eff.length===s.N?s.eff:null;
+      for(let i=0,j=0;i<s.N;i++,j+=4){const m=(1-a[i])*0.72;let r=src[j]*(1-m)+18*m,g=src[j+1]*(1-m)+42*m,b=src[j+2]*(1-m)+96*m;
+        const t=e?e[i]:k[i],w=e?(t?0.3:0)+(k[i]&&!t?0.1:0):0.28,c=t||k[i];
+        if(w&&c===1){r=r*(1-w)+227*w;g=g*(1-w)+154*w;b=b*(1-w)+46*w;}else if(w&&c===2){r=r*(1-w)+59*w;g=g*(1-w)+123*w;b=b*(1-w)+224*w;}
         d[j]=r;d[j+1]=g;d[j+2]=b;d[j+3]=255;}}
     vctx.putImageData(img,0,0);
     view.setAttribute('aria-label',(st.view==='mask'?'Cutout mask of ':'Photo with cutout overlay: ')+it.name);

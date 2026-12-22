@@ -75,12 +75,13 @@
     <aside class="panel" aria-label="Controls">
       <section class="group">
         <h2>Cutout</h2>
-        <p class="note">Paint over anything the cutout got wrong.</p>
+        <p class="note">Paint roughly over anything the cutout got wrong; the smart brush snaps your marks to edges.</p>
         <div class="seg three" id="tools" aria-label="Brush">
           <button class="keep" data-t="keep" aria-pressed="false" title="Keep (K)">Keep</button>
           <button class="remove" data-t="remove" aria-pressed="false" title="Remove (X)">Remove</button>
           <button data-t="erase" aria-pressed="false" title="Erase marks (E)">Erase</button>
         </div>
+        <label class="check"><input type="checkbox" id="smart"> Smart brush (follows edges)</label>
         <label class="slider"><span class="lab">Brush size <output id="o-brush"></output></span>
           <input type="range" id="brush" min="4" max="80" step="1" value="22"></label>
         <div class="row gap"><button class="btn small" id="undoMark" disabled title="Undo (Ctrl/⌘ Z)">Undo</button><button class="btn small" id="clearMarks">Clear marks</button></div>
