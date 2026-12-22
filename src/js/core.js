@@ -501,21 +501,23 @@ function contourFloor(yb,x0,x1,w,h){
     if(m>=0){keep[m]=1;dp(a,m);dp(m,b);}};
   dp(0,n-1);
   const V=[];for(let i=0;i<n;i++)if(keep[i])V.push([i,g[i]]);
-  const lo=V.reduce((m,p,i)=>p[1]>V[m][1]?i:m,0),SMAX=0.8;
-  // walk out from the lowest vertex while segments are plausible contacts
-  const side=dir=>{const c=[V[lo]];for(let i=lo+dir;i>=0&&i<V.length;i+=dir){const a=c[c.length-1],b=V[i],sl=(b[1]-a[1])/Math.max(1,Math.abs(b[0]-a[0]));
-      if(Math.abs(sl)>SMAX&&Math.abs(b[0]-a[0])>0.04*wObj){   /* long steep run = a round side; short steps (feet) are fine */const ext=Math.max(-0.25,Math.min(0.25,c.length>1?(a[1]-c[c.length-2][1])/Math.max(1,Math.abs(a[0]-c[c.length-2][0])):0));return{c,ext};}c.push(b);}
-    return{c,ext:0};};
-  const L=side(-1),R=side(1),pl=L.c.slice().reverse().concat(R.c.slice(1)),yf=new Float32Array(w);let k=0;
+  // Decide how far the floor may follow the contour from its lowest point using the slope averaged over 5% of the
+  // object's width: feet and small steps average out at any output size, while a round object's side stays steep
+  // and stops it. Beyond the stop the floor continues nearly flat.
+  let lo=0;for(let i=1;i<n;i++)if(g[i]>g[lo])lo=i;
+  const win=Math.max(3,Math.round(0.05*wObj)),SMAX=1.3;
+  const stopAt=dir=>{for(let i=lo;i>=0&&i<n;i+=dir){const j=i+dir*win;if(j<0||j>=n)return dir<0?0:n-1;if(Math.abs((g[j]-g[i])/win)>SMAX)return i;}return dir<0?0:n-1;};
+  const sL=stopAt(-1),sR=stopAt(1);
+  const poly=i=>{let k=0;while(k<V.length-2&&V[k+1][0]<i)k++;const p0=V[k],p1=V[k+1];return p0[1]+(p1[1]-p0[1])*(i-p0[0])/Math.max(1,p1[0]-p0[0]);};
+  const ext=(i,dir)=>{const j=Math.max(0,Math.min(n-1,i-dir*win));return Math.max(-0.25,Math.min(0.25,(poly(i)-poly(j))/Math.max(1,Math.abs(i-j))));};
+  const eL=ext(sL,-1),eR=ext(sR,1),yL=poly(sL),yR=poly(sR),yf=new Float32Array(w);
   for(let x=0;x<w;x++){const i=x-x0;let y;
-    if(i<=pl[0][0])y=pl[0][1]+(pl[0][0]-i)*L.ext;
-    else if(i>=pl[pl.length-1][0])y=pl[pl.length-1][1]+(i-pl[pl.length-1][0])*R.ext;
-    else{while(pl[k+1][0]<i)k++;const a=pl[k],b=pl[k+1];y=a[1]+(b[1]-a[1])*(i-a[0])/Math.max(1,b[0]-a[0]);}
+    if(i<sL)y=yL+(sL-i)*eL;else if(i>sR)y=yR+(i-sR)*eR;else y=poly(i);
     yf[x]=y;}
+  for(let i=sL;i<=sR;i++)if(g[i]>yf[x0+i])yf[x0+i]=g[i];
   // Fill with the closed contour (bridged bottom edge) where it sits lower than the simplified line, then smooth:
   // following every foot bump or edge pixel makes the mirror axis jump between columns and slices the reflection.
   // The object is drawn over its reflection, so the smoothed line may sit a hair inside the silhouette.
-  for(let i=0;i<n;i++)if(g[i]>yf[x0+i])yf[x0+i]=g[i];
   const sr=Math.max(2,Math.round(0.012*w)),sm=boxBlur(boxBlur(yf,w,1,sr),w,1,sr);
   for(let x=0;x<w;x++)yf[x]=yb[x]>=0?Math.max(yb[x]-Math.max(2,0.01*h),sm[x]):sm[x];
   return yf;
