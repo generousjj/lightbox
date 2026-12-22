@@ -8,11 +8,11 @@
 <meta property="og:title" content="Virtual Lightbox">
 <meta property="og:description" content="Free, open-source lightbox emulator and background remover for photos of objects. Runs entirely in your browser; nothing is uploaded or generated.">
 <meta property="og:url" content="https://lightbox.judestjohn.com/">
-<meta property="og:image" content="https://lightbox.judestjohn.com/social-9c65e54196.png">
+<meta property="og:image" content="https://lightbox.judestjohn.com/social-8a7c514463.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Green retro phone on its original white background and shown with a glossy reflection on a black lightbox floor">
-<meta name="twitter:image" content="https://lightbox.judestjohn.com/social-9c65e54196.png">
+<meta name="twitter:image" content="https://lightbox.judestjohn.com/social-8a7c514463.png">
 <meta name="twitter:image:alt" content="Green retro phone on its original white background and shown with a glossy reflection on a black lightbox floor">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -403,7 +403,7 @@ details.fine[open] summary{color:var(--ink)}
     <p class="attribution"><a href="https://judestjohn.com" target="_blank" rel="noopener" class="attribution-link">a project by <strong>jude st john</strong></a></p>
   </footer>
 </div>
-<script>window.LIGHTBOX_CONFIG={"repo": "https://github.com/generousjj/lightbox", "domain": "lightbox.judestjohn.com", "basePath": "/lightbox", "v": "24a38fe8b3"};(function(){var b=window.LIGHTBOX_CONFIG.basePath||"";window.LIGHTBOX_BASE=(b&&location.pathname.indexOf(b)===0)?b+"/":"/";})();</script>
+<script>window.LIGHTBOX_CONFIG={"repo": "https://github.com/generousjj/lightbox", "domain": "lightbox.judestjohn.com", "basePath": "/lightbox", "v": "5cf6ad34ee"};(function(){var b=window.LIGHTBOX_CONFIG.basePath||"";window.LIGHTBOX_BASE=(b&&location.pathname.indexOf(b)===0)?b+"/":"/";})();</script>
 
 <script>
 
@@ -919,7 +919,13 @@ function contourFloor(yb,x0,x1,w,h){
     if(i<=pl[0][0])y=pl[0][1]+(pl[0][0]-i)*L.ext;
     else if(i>=pl[pl.length-1][0])y=pl[pl.length-1][1]+(i-pl[pl.length-1][0])*R.ext;
     else{while(pl[k+1][0]<i)k++;const a=pl[k],b=pl[k+1];y=a[1]+(b[1]-a[1])*(i-a[0])/Math.max(1,b[0]-a[0]);}
-    yf[x]=yb[x]>=0?Math.max(yb[x],y):y;}
+    yf[x]=y;}
+  // Fill with the closed contour (bridged bottom edge) where it sits lower than the simplified line, then smooth:
+  // following every foot bump or edge pixel makes the mirror axis jump between columns and slices the reflection.
+  // The object is drawn over its reflection, so the smoothed line may sit a hair inside the silhouette.
+  for(let i=0;i<n;i++)if(g[i]>yf[x0+i])yf[x0+i]=g[i];
+  const sr=Math.max(2,Math.round(0.012*w)),sm=boxBlur(boxBlur(yf,w,1,sr),w,1,sr);
+  for(let x=0;x<w;x++)yf[x]=yb[x]>=0?Math.max(yb[x]-Math.max(2,0.01*h),sm[x]):sm[x];
   return yf;
 }
 /* Floor line: the lower convex envelope of the object's bottom contour (where it would touch the ground) */
@@ -990,10 +996,13 @@ function reflection(od,ow,oh,fl,mode,strength,R,white,wp){
       if(water){const lam=W_.size*oh*(1+W_.spread*t),ph=r/lam+W_.phase,xs=W_.chop*0.02,wv=Math.sin(ph*6.283+x*xs*0.3);
         sx=Math.round(x+W_.amp*ow*(0.15+0.85*t)*(wv+W_.chop*0.6*Math.sin(ph*13.7+x*xs+1.7)));
         sy=yf-r*(1-0.1*t)+W_.amp*oh*0.15*t*Math.sin(ph*6.283*0.5+x*xs*0.5);const band=Math.max(0,Math.sin(ph*6.283+1.3));shade=(white?0.97-0.1*band:0.85-0.14*band)*W_.dark;}
-      sx=Math.max(0,Math.min(ow-1,sx));const syi=Math.round(sy);if(syi<0||syi>=oh)continue;
-      const j=4*(syi*ow+sx),sa=od[j+3]/255;if(sa<=0)continue;
+      sx=Math.max(0,Math.min(ow-1,sx));if(sy<0||sy>oh-1)continue;
+      /* sample between the two nearest rows: the mirror axis is fractional and varies per column */
+      const y0i=Math.floor(sy),y1i=Math.min(oh-1,y0i+1),fy=sy-y0i,j0=4*(y0i*ow+sx),j1=4*(y1i*ow+sx);
+      const a0=od[j0+3]*(1-fy),a1=od[j1+3]*fy,sa=(a0+a1)/255;if(sa<=0)continue;
+      const smp=c=>(od[j0+c]*a0+od[j1+c]*a1)/Math.max(1e-6,a0+a1),j=-1;
       const f=strength*Math.pow(1-t,fadeP)*sa,o=ty*ow+x;
-      const tn=water?W_.tint:[1,1,1];P[4*o]=od[j]*shade*tn[0]*f;P[4*o+1]=od[j+1]*shade*tn[1]*f;P[4*o+2]=Math.min(255,od[j+2]*shade*tn[2])*f;P[4*o+3]=f;T[o]=t;}}
+      const tn=water?W_.tint:[1,1,1];P[4*o]=smp(0)*shade*tn[0]*f;P[4*o+1]=smp(1)*shade*tn[1]*f;P[4*o+2]=Math.min(255,smp(2)*shade*tn[2])*f;P[4*o+3]=f;T[o]=t;}}
   if(mode!=='mirror'){const r0=Math.max(1,Math.round((water?0.006:0.012)*ow)),ch=[0,1,2,3].map(c=>{const a=new Float32Array(N);for(let i=0;i<N;i++)a[i]=P[4*i+c];return boxBlur(boxBlur(a,ow,LH,r0),ow,LH,r0);});
     for(let i=0;i<N;i++){const m=Math.min(1,T[i]*1.4+(water?0.25:0.15));for(let c=0;c<4;c++)P[4*i+c]=P[4*i+c]*(1-m)+ch[c][i]*m;}}
   const c=mk(ow,LH),x=c.getContext('2d'),id=x.createImageData(ow,LH),D=id.data;

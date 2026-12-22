@@ -6,7 +6,7 @@ Turn photos of objects into clean black or white lightbox shots, in your browser
 
 **[lightbox.judestjohn.com](https://lightbox.judestjohn.com)**
 
-![A green retro telephone photographed on white (left) and the same photo turned into a black lightbox shot with soft studio light and a glossy floor, made by this tool (right)](docs/social-9c65e54196.png)
+![A green retro telephone photographed on white (left) and the same photo turned into a black lightbox shot with soft studio light and a glossy floor, made by this tool (right)](docs/social-8a7c514463.png)
 
 <sub>Photo: [“5296 WDYBT trim phone green”](https://www.flickr.com/photos/wheredidyoubuythatcom/3830520932) by [WhereDidYouBuyThat.com](https://www.flickr.com/photos/wheredidyoubuythatcom/), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/); right side cut out and relit by Virtual Lightbox.</sub>
 

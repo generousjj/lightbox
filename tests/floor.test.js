@@ -53,6 +53,13 @@ assertAttached(flat,0,99,0);
 assert.equal(silhouette(10,10,()=>-1),null);
 const single=silhouette(10,10,x=>x===5?9:-1);
 assertAttached(single,5,5,0);
+// Contour mode may sit a hair inside the silhouette (the object is drawn over its reflection), but not detach.
+function assertAttachedC(fl,start,end,tol,h){
+  for(let x=start;x<=end;x++){
+    assert(fl.yf[x]>=fl.yb[x]-Math.max(2,0.01*h)-1e-6,'contour floor sits too far inside the silhouette');
+    assert(fl.yf[x]-fl.yb[x]<=tol,`contour floor detached at column ${x}: ${fl.yf[x]-fl.yb[x]} px`);
+  }
+}
 // Contour mode follows the visible bottom edge, including a concave kink (a raised base corner between a
 // low foreground cord and the front foot) and short steep steps (feet), which a plane fit cannot represent.
 for(const scale of [0.5,1,2]){
@@ -69,14 +76,13 @@ for(const scale of [0.5,1,2]){
     const fl=silhouette(w,h,x=>{const X=(reverse?w-1-x:x)/scale;return X<20||X>780?-1:scale*phone(X);},'contour');
     const at=X=>reverse?w-1-Math.round(X*scale):Math.round(X*scale);
     for(const X of [100,240,370,480,600,700]){const x=at(X);
-      assert(fl.yf[x]>=fl.yb[x],'contour floor must not cross into the silhouette');
-      assert(fl.yf[x]-fl.yb[x]<=Math.max(3,8*scale),`contour floor detached at ${X}: ${fl.yf[x]-fl.yb[x]} px`);}
+      assertAttachedC(fl,x,x,Math.max(3,8*scale),h);}
   }
 }
 // Round sides are still not followed in contour mode.
 const roundC=silhouette(600,600,x=>300+299*Math.sqrt(Math.max(0,1-((x-299.5)/300)**2)),'contour');
 assert(roundC.yf[25]-roundC.yb[25]>40,'contour floor should not climb a round side');
-assertAttached(roundC,290,310,2);
-assertAttached(silhouette(100,80,()=>75,'contour'),0,99,0);
+assertAttachedC(roundC,290,310,2,600);
+assertAttachedC(silhouette(100,80,()=>75,'contour'),0,99,0,80);
 console.log('PASS floor geometry (contour): kinked phone-like base with feet, mirrored and scaled, round, flat');
 console.log('PASS floor geometry: oblique noisy bases, mirrored and scaled, round, flat, empty, single-column');
