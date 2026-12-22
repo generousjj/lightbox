@@ -14,14 +14,5 @@
     "set": {
       "method": "model"
     }
-  },
-  {
-    "title": "Acrylic gearbox",
-    "credit": "Photo: Jude St. John",
-    "file": "gearbox.jpg",
-    "set": {
-      "method": "model",
-      "glass": true
-    }
   }
 ]

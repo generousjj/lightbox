@@ -130,3 +130,27 @@ details.adv[open] summary{color:var(--ink);margin-bottom:10px}
 .padwrap canvas{width:132px;height:132px;border-radius:50%;cursor:crosshair;touch-action:none;flex:none;background:#000}
 .padwrap .note{margin:0}
 #lightRow[hidden],#waterRow[hidden]{display:none}
+
+/* ---- layout fixes ---- */
+[hidden]{display:none!important}
+header.top{display:block;padding:24px 0 18px}
+header.top .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px}
+header.top .brand{margin:0}
+.toplinks a{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
+.toplinks a:hover{border-color:var(--ink)}
+.toplinks svg{width:16px;height:16px;fill:currentColor}
+.stage{min-height:300px}
+.ex-grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+footer .cols p{max-width:none}
+@media (max-width:900px){footer .cols{grid-template-columns:minmax(0,1fr);gap:4px}}
+@media (max-width:560px){
+  header.top{padding-top:16px}
+  .toplinks a span{display:none}
+  .stage{aspect-ratio:auto;min-height:420px}
+  .empty{gap:8px;padding:18px}
+  .tries button{width:84px;height:64px}
+}
+details.fine{margin-top:10px}
+details.fine summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)}
+details.fine[open] summary{color:var(--ink)}

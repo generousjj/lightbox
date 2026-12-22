@@ -13,7 +13,7 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <div>
+    <div class="bar">
       <div class="brand"><svg class="mark" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
     <radialGradient id="spot" cx="32" cy="27" r="30" gradientUnits="userSpaceOnUse">
@@ -41,9 +41,9 @@
   <path d="M20.7 24 L32 30.5 L32 42.5 L20.7 36Z" fill="#d9d4cc"/>
   <path d="M32 30.5 L43.3 24 L43.3 36 L32 42.5Z" fill="#9c968e"/>
 </svg><h1>Virtual lightbox</h1></div>
-      <p class="lede">Turn photos of objects into clean black or white lightbox shots. A small trained network finds the object and the edges are snapped to your original pixels. Nothing is generated, and your photos never leave this device.</p>
+      <nav class="toplinks" id="toplinks" aria-label="Project links"></nav>
     </div>
-    <nav class="toplinks" id="toplinks" aria-label="Project links"></nav>
+    <p class="lede">Turn photos of objects into clean black or white lightbox shots. A small trained network finds the object and the edges are snapped to your original pixels. Nothing is generated, and your photos never leave this device.</p>
   </header>
 
   <main class="app">
@@ -137,6 +137,7 @@
           <div class="padwrap"><canvas id="lightPad" width="132" height="132" aria-label="Light direction: drag to aim the light" role="slider" tabindex="0"></canvas>
             <p class="note">Drag to aim the light. Center is from the front, the edge is from the side.</p></div>
           <label class="slider"><span class="lab">Strength <output id="o-lStr"></output></span><input type="range" id="lStr" min="0" max="100" step="1"></label>
+          <details class="fine"><summary>Fine-tune light</summary>
           <label class="slider"><span class="lab">Softness <output id="o-lSoft"></output></span><input type="range" id="lSoft" min="0" max="100" step="1"></label>
           <label class="slider"><span class="lab">Shine <output id="o-lSpec"></output></span><input type="range" id="lSpec" min="0" max="100" step="1"></label>
           <label class="slider"><span class="lab">Rim light <output id="o-lRim"></output></span><input type="range" id="lRim" min="0" max="100" step="1"></label>
@@ -145,6 +146,7 @@
           <label class="slider"><span class="lab">Depth shading <output id="o-lDepth"></output></span><input type="range" id="lDepth" min="0" max="100" step="1"></label>
           <label class="slider"><span class="lab">Roundness <output id="o-lRound"></output></span><input type="range" id="lRound" min="0" max="100" step="1">
             <span class="ends"><span>Boxy</span><span>Round</span></span></label>
+          </details>
         </div>
         <label class="sel">Reflection<select id="reflMode">
           <option value="none">None</option><option value="glossy">Glossy floor</option><option value="mirror">Mirror</option><option value="water">Water</option>
@@ -154,10 +156,12 @@
         <div id="waterRow">
           <label class="slider"><span class="lab">Ripple size <output id="o-wSize"></output></span><input type="range" id="wSize" min="0" max="100" step="1"></label>
           <label class="slider"><span class="lab">Ripple strength <output id="o-wAmp"></output></span><input type="range" id="wAmp" min="0" max="100" step="1"></label>
+          <details class="fine"><summary>More water settings</summary>
           <label class="slider"><span class="lab">Spread with distance <output id="o-wSpread"></output></span><input type="range" id="wSpread" min="0" max="100" step="1"></label>
           <label class="slider"><span class="lab">Choppiness <output id="o-wChop"></output></span><input type="range" id="wChop" min="0" max="100" step="1">
             <span class="ends"><span>Smooth bands</span><span>Choppy</span></span></label>
           <label class="sel">Water color<select id="wColor"><option value="clear">Clear</option><option value="blue">Blue</option><option value="dark">Deep</option></select></label>
+          </details>
         </div>
       </section>
 
@@ -196,10 +200,12 @@
   </section>
 
   <footer>
-    <p><strong>How it works.</strong> The default cutout runs U²-Net-p, a 1.1-million-parameter salient-object segmentation network (Qin et al., 2020, Apache 2.0), on your GPU through WebGL, or on the CPU if no GPU is available. It labels which pixels belong to the main object; it can’t create image content. A color-guided filter snaps that mask to edges in your photo, and edge pixels take their color from nearby object pixels. Glass mode estimates the backdrop behind the object and keeps only what differs from it. Shadows, glow and reflections are built from the object’s own floor line.</p>
-    <p><strong>Lighting.</strong> Smart lighting estimates a surface from the cutout: the outline is inflated into a rounded slab (Roundness sets how domed), fine relief comes from the photo’s own detail, and normals from that surface are lit by a key light with soft wrap, shine, rim light and ambient occlusion. It only brightens and darkens your real pixels. The Depth tab shows the estimated surface.</p>
-    <p><strong>Shortcuts.</strong> K keep, X remove, E erase, [ and ] brush size, Ctrl/⌘ Z undo, C crop, 1 2 3 4 switch views, ← → switch photos, Esc to stop.</p>
-    <p id="credits">Example photos: coffee cup by Rachel Michetti (CC0), Falcon 9 by SpaceX (public domain), acrylic gearbox by Jude St. John.</p>
+    <div class="cols">
+      <div><p><strong>How it works.</strong> The default cutout runs U²-Net-p, a 1.1-million-parameter salient-object segmentation network (Qin et al., 2020, Apache 2.0), on your GPU through WebGL, or on the CPU if no GPU is available. It labels which pixels belong to the main object; it can’t create image content. A color-guided filter snaps that mask to edges in your photo, and edge pixels take their color from nearby object pixels. Glass mode estimates the backdrop behind the object and keeps only what differs from it. Shadows, glow and reflections are built from the object’s own floor line.</p></div>
+      <div><p><strong>Lighting.</strong> Smart lighting estimates a surface from the cutout: the outline is inflated into a rounded slab (Roundness sets how domed), fine relief comes from the photo’s own detail, and normals from that surface are lit by a key light with soft wrap, shine, rim light and ambient occlusion. It only brightens and darkens your real pixels. The Depth tab shows the estimated surface.</p></div>
+      <div><p><strong>Shortcuts.</strong> K keep, X remove, E erase, [ and ] brush size, Ctrl/⌘ Z undo, C crop, 1 2 3 4 switch views, ← → switch photos, Esc to stop.</p>
+        <p id="credits"></p></div>
+    </div>
   </footer>
 </div>
 <!--DATA-->

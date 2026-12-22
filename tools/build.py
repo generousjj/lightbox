@@ -47,7 +47,7 @@ site_head = '\n'.join([
     '<meta property="og:title" content="Virtual Lightbox">',
     f'<meta property="og:description" content="{desc}">',
     f'<meta property="og:url" content="{url}">' if url else '',
-    f'<meta property="og:image" content="{cfg.get("ogImage") or url + "social.png"}">' if url else '',
+    f'<meta property="og:image" content="{cfg.get("ogImage") or url + "social.png"}">' if url and os.path.exists(P('social.png')) else '',
     '<meta name="twitter:card" content="summary_large_image">',
     favicon_site,
 ])

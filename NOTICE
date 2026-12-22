@@ -13,4 +13,3 @@ by tools/export_model.py (constant-folded graph, float16 weights).
 Example photos (examples/):
   coffee.jpg   Rachel Michetti, CC0, via scikit-image sample data
   rocket.jpg   SpaceX, public domain, via scikit-image sample data
-  gearbox.jpg  Jude St. John

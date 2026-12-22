@@ -6,8 +6,6 @@ Turn photos of objects into clean black or white lightbox shots, in your browser
 
 **[lightbox.judestjohn.com](https://lightbox.judestjohn.com)**
 
-![An acrylic gearbox photographed on a dark table (left) and the same photo as a black lightbox shot made by this tool (right)](social.png)
-
 A small trained segmentation network finds the object, a color-guided filter snaps the outline to your original pixels, and the object is placed on a lightbox with a floor shadow or glow and optional reflections. Nothing is generated or painted in: every pixel of the object comes from your camera. Photos never leave your device; there is no server.
 
 ## Features
@@ -76,7 +74,7 @@ After editing `src/`, run `python3 tools/build.py` and commit `docs/` along with
 ## Credits
 
 - U²-Net: Xuebin Qin et al., *U²-Net: Going Deeper with Nested U-Structure for Salient Object Detection*, Pattern Recognition 2020. Apache-2.0. ONNX export via [rembg](https://github.com/danielgatis/rembg) (MIT).
-- Example photos: coffee cup by Rachel Michetti (CC0) and Falcon 9 by SpaceX (public domain), both from scikit-image's sample data; acrylic gearbox by Jude St. John.
+- Example photos: coffee cup by Rachel Michetti (CC0) and Falcon 9 by SpaceX (public domain), both from scikit-image's sample data.
 
 ## License
 
