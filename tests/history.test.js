@@ -68,7 +68,7 @@ async function ready(){
   assert.equal(outA.stage.reflMode,'mirror');assert.equal(outA.scaledTo,1024);assert.equal(outA.obj.cut.sens,14);assert(outA.crop);
   assert.equal(outB.stage.reflMode,'water');assert.equal(outB.scaledTo,512);assert.equal(outB.obj.cut.sens,0);assert.equal(outB.crop,undefined);
   run('openExample(1)');await ready();
-  assert.equal(current().name,manifest[1].title);assert.equal(current().stage.reflMode,'glossy');assert.equal(current().stage.refl,100);
+  assert.equal(current().name,manifest[1].title);assert.equal(current().stage.reflMode,'glossy');assert.equal(current().stage.refl,manifest[1].preview.refl);
   assert.equal(current().stage.light,'soft');assert.equal(current().stage.frame,'1:1');assert.equal(current().stage.size,'native');
   control('reflMode','glossy','change');control('refl',76);
   run('openExample(0)');await ready();

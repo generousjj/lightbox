@@ -62,7 +62,7 @@
       "lWarm": 0,
       "lDepth": 35,
       "reflMode": "glossy",
-      "refl": 100
+      "refl": 60
     },
     "result": "phone.result.jpg"
   },
