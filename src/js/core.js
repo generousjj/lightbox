@@ -385,6 +385,54 @@ function buildObject(src,alpha,hi,set){
   const empty=x1<0;if(empty){x0=0;y0=0;x1=W2-1;y1=H2-1;}
   return{canvas:c,bbox:{x0,y0,x1,y1},empty};
 }
+/* ---------- Smart lighting: 2.5D relighting from an estimated surface ---------- */
+/* Height field: the silhouette inflated from its distance transform (round profile, smoothed),
+   plus fine relief from the photo's own luminance detail. Normals come from its gradient. */
+function objectGeometry(d,w,h,round){round=round==null?0.35:round;
+  const N=w*h,a=new Float32Array(N);for(let i=0;i<N;i++)a[i]=d[4*i+3]/255;
+  const g=Math.min(1,480/Math.max(w,h)),ws=Math.max(2,Math.round(w*g)),hs=Math.max(2,Math.round(h*g));
+  const out=new Uint8Array(ws*hs);for(let y=0;y<hs;y++)for(let x=0;x<ws;x++){const sx=Math.min(w-1,Math.floor((x+0.5)/g)),sy=Math.min(h-1,Math.floor((y+0.5)/g));out[y*ws+x]=a[sy*w+sx]<0.5?1:0;}
+  for(let x=0;x<ws;x++){out[x]=1;out[(hs-1)*ws+x]=1;}for(let y=0;y<hs;y++){out[y*ws]=1;out[y*ws+ws-1]=1;}
+  const dt=geodesic(new Float32Array(ws*hs).fill(1),ws,hs,out,1e8);let dmax=1;for(let i=0;i<ws*hs;i++)if(!out[i]&&dt[i]>dmax)dmax=dt[i];
+  const bev=Math.max(2,dmax*(0.12+0.88*round));   // rounded slab: curved within 'bev' of the outline, flat inside (round=1: full dome)
+  let hsm=new Float32Array(ws*hs);for(let i=0;i<ws*hs;i++){if(out[i])continue;const u=Math.min(1,dt[i]/bev);hsm[i]=Math.sqrt(Math.max(0,1-(1-u)*(1-u)))*(bev/dmax);}
+  const rb=Math.max(1,Math.round(0.02*Math.max(ws,hs)));hsm=boxBlur(boxBlur(hsm,ws,hs,rb),ws,hs,rb);
+  const H=bilinear(hsm,ws,hs,w,h),Y=new Float32Array(N);for(let i=0,j=0;i<N;i++,j+=4)Y[i]=(0.299*d[j]+0.587*d[j+1]+0.114*d[j+2])/255;
+  const rd=Math.max(2,Math.round(0.008*Math.max(w,h))),Yb=boxBlur(boxBlur(Y,w,h,rd),w,h,rd),Ys=boxBlur(Y,w,h,Math.max(1,Math.round(rd/3))),hp=new Float32Array(N);for(let i=0;i<N;i++)hp[i]=(Ys[i]-Yb[i])*a[i];
+  const rao=Math.max(2,Math.round(0.03*Math.max(w,h))),Hb=boxBlur(boxBlur(H,w,h,rao),w,h,rao);
+  const nx=new Float32Array(N),ny=new Float32Array(N),nz=new Float32Array(N),ao=new Float32Array(N),kb=dmax/g*1.1,kd=0.7;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,xl=x>0?i-1:i,xr=x<w-1?i+1:i,yu=y>0?i-w:i,yd=y<h-1?i+w:i;
+    const gx=(H[xr]-H[xl])*0.5*kb+(hp[xr]-hp[xl])*0.5*kd*Math.max(w,h)/100,gy=(H[yd]-H[yu])*0.5*kb+(hp[yd]-hp[yu])*0.5*kd*Math.max(w,h)/100;
+    const l=Math.sqrt(gx*gx+gy*gy+1);nx[i]=-gx/l;ny[i]=-gy/l;nz[i]=1/l;
+    ao[i]=Math.max(0,Math.min(1,1-2.2*Math.max(0,Hb[i]-H[i])-1.5*Math.max(0,-hp[i])));}
+  return{w,h,a,nx,ny,nz,ao};
+}
+function lightVec(az,el){const A=az*Math.PI/180,E=el*Math.PI/180;return[Math.cos(E)*Math.cos(A),-Math.cos(E)*Math.sin(A),Math.sin(E)];}
+function lightColor(warm){const t=warm/100;return t>=0?[1,1-0.16*t,1-0.33*t]:[1+0.22*t,1+0.12*t,1];}
+const LIGHT_PRESETS={
+  soft:{lAz:135,lEl:55,lStr:45,lSoft:70,lSpec:10,lRim:0,lWarm:0,lDepth:35},
+  top:{lAz:90,lEl:68,lStr:60,lSoft:45,lSpec:18,lRim:0,lWarm:0,lDepth:50},
+  side:{lAz:170,lEl:22,lStr:80,lSoft:25,lSpec:18,lRim:0,lWarm:0,lDepth:45},
+  dramatic:{lAz:150,lEl:28,lStr:100,lSoft:8,lSpec:32,lRim:30,lWarm:10,lDepth:60},
+  rim:{lAz:90,lEl:12,lStr:30,lSoft:40,lSpec:8,lRim:85,lWarm:-15,lDepth:40}};
+function shadeObject(d,G,st){
+  const N=G.w*G.h,L=lightVec(st.lAz,st.lEl),Hv=(()=>{const x=L[0],y=L[1],z=L[2]+1,l=Math.hypot(x,y,z);return[x/l,y/l,z/l];})();
+  const str=st.lStr/100,wrap=0.15+0.85*st.lSoft/100,amb=0.18+0.32*st.lSoft/100,spec=st.lSpec/100,sh=6+90*(1-st.lSoft/100),rim=st.lRim/100,dep=st.lDepth/100,col=lightColor(st.lWarm);
+  const S=new Float32Array(N);let sum=0,n=0;
+  for(let i=0;i<N;i++){if(G.a[i]<0.02)continue;const nl=G.nx[i]*L[0]+G.ny[i]*L[1]+G.nz[i]*L[2],df=Math.max(0,(nl+wrap)/(1+wrap));
+    const s=(amb+(1-amb)*df)*(1-dep+dep*G.ao[i]);S[i]=s;if(G.a[i]>0.5){sum+=s;n++;}}
+  const mean=n?sum/n:1;
+  for(let i=0,j=0;i<N;i++,j+=4){const av=G.a[i];if(av<0.02)continue;
+    const f=1+str*(S[i]/mean-1),nh=Math.max(0,G.nx[i]*Hv[0]+G.ny[i]*Hv[1]+G.nz[i]*Hv[2]),sp=spec*Math.pow(nh,sh)*1.2*str;
+    const ed=Math.pow(Math.max(0,1-G.nz[i]),2.2),side=0.35+0.65*Math.max(0,-(G.nx[i]*L[0]+G.ny[i]*L[1])/Math.max(1e-3,Math.hypot(L[0],L[1]))),rm=rim*ed*side*1.4;
+    for(let c=0;c<3;c++){const tint=1+str*0.6*(col[c]-1);d[j+c]=Math.max(0,Math.min(255,d[j+c]*f*tint+(sp+rm)*255*col[c]));}}
+}
+function depthCanvas(obj,round){
+  const{canvas:oc,bbox:{x0,y0,x1,y1}}=obj,w=x1-x0+1,h=y1-y0+1,c=mk(w,h),x=c.getContext('2d');x.drawImage(oc,x0,y0,w,h,0,0,w,h);
+  const id=x.getImageData(0,0,w,h),G=objectGeometry(id.data,w,h,round);
+  for(let i=0;i<w*h;i++){const j=4*i;id.data[j]=(G.nx[i]*0.5+0.5)*255*G.ao[i];id.data[j+1]=(-G.ny[i]*0.5+0.5)*255*G.ao[i];id.data[j+2]=(G.nz[i]*0.5+0.5)*255*G.ao[i];id.data[j+3]=G.a[i]*255;}
+  x.putImageData(id,0,0);return c;
+}
 /* Floor line: the lower convex envelope of the object's bottom contour (where it would touch the ground) */
 function floorLine(d,w,h){
   const yb=new Float32Array(w).fill(-1);let ymax=-1,x0=-1,x1=-1;
@@ -403,12 +451,12 @@ function floorLine(d,w,h){
   return{yb,yf,x0,x1};
 }
 function blur3(a,W,H,r){return boxBlur(boxBlur(boxBlur(a,W,H,r),W,H,r),W,H,r);}
-function floorLight(fl,ow,oh,white,amt){
+function floorLight(fl,ow,oh,white,amt,shift){shift=shift||0;
   const gs=Math.min(1,420/Math.max(ow,oh)),px=0.18*ow,gw=Math.max(4,Math.round((ow+2*px)*gs)),gh=Math.max(4,Math.round(oh*1.35*gs));
   const C=new Float32Array(gw*gh),A=new Float32Array(gw*gh);
   for(let x=fl.x0;x<=fl.x1;x++){if(fl.yb[x]<0)continue;const e=fl.yf[x]-fl.yb[x],gx=Math.round((x+px)*gs),gy=Math.round(fl.yf[x]*gs);
     if(gx<0||gx>=gw||gy<0||gy>=gh)continue;const i=gy*gw+gx,c=Math.exp(-Math.pow(e/(0.035*oh),2)),am=Math.exp(-Math.pow(e/(0.3*oh),2));
-    if(c>C[i])C[i]=c;if(am>A[i])A[i]=am;}
+    if(c>C[i])C[i]=c;const ax=Math.round((x+px+shift)*gs);if(ax>=0&&ax<gw){const k=gy*gw+ax;if(am>A[k])A[k]=am;}}
   const Cb=blur3(C,gw,gh,Math.max(1,Math.round(0.01*ow*gs))),Ab=blur3(A,gw,gh,Math.max(2,Math.round(0.055*ow*gs)));
   let mc=1e-9,ma=1e-9;for(let i=0;i<gw*gh;i++){if(Cb[i]>mc)mc=Cb[i];if(Ab[i]>ma)ma=Ab[i];}
   const c=mk(gw,gh),x=c.getContext('2d'),id=x.createImageData(gw,gh),col=white?0:255;
@@ -416,18 +464,21 @@ function floorLight(fl,ow,oh,white,amt){
   x.putImageData(id,0,0);return{canvas:c,dx:-px,w:ow+2*px,h:oh*1.35};
 }
 /* Reflection about the floor line, per column: glossy (blur grows with distance), mirror, or water (ripples) */
-function reflection(od,ow,oh,fl,mode,strength,R,white){
-  const LH=Math.ceil(oh+R),N=ow*LH,P=new Float32Array(N*4),T=new Float32Array(N);
+function reflection(od,ow,oh,fl,mode,strength,R,white,wp){
+  const LH=Math.ceil(oh+R),N=ow*LH,P=new Float32Array(N*4),T=new Float32Array(N);wp=wp||{};
+  const W_={size:0.004+0.04*((wp.wSize??50)/100),amp:0.0004+0.016*((wp.wAmp??50)/100),spread:4*((wp.wSpread??50)/100),chop:(wp.wChop??30)/100,
+    phase:0,dark:wp.wColor==='dark'?0.6:1,tint:wp.wColor==='blue'?[0.78,0.92,1.08]:wp.wColor==='dark'?[0.85,0.95,1.05]:[1,1,1]};
   const water=mode==='water',fadeP=mode==='mirror'?0.9:1.6;
   for(let x=fl.x0;x<=fl.x1;x++){const yf=fl.yf[x];
     for(let r=0;r<R;r++){const ty=Math.round(yf+r);if(ty<0||ty>=LH)continue;const t=r/R;
       let sx=x,sy=yf-r,shade=1;
-      if(water){const ph=r/(0.018*oh*(1+2.5*t)),wv=Math.sin(ph*6.283+x*0.006);sx=Math.round(x+(0.0015+0.008*t)*ow*wv+0.0015*ow*t*Math.sin(ph*11.3+x*0.011));
-        sy=yf-r*(1-0.1*t);const band=Math.max(0,Math.sin(ph*6.283+1.3));shade=white?0.97-0.1*band:0.85-0.14*band;}
+      if(water){const lam=W_.size*oh*(1+W_.spread*t),ph=r/lam+W_.phase,xs=W_.chop*0.02,wv=Math.sin(ph*6.283+x*xs*0.3);
+        sx=Math.round(x+W_.amp*ow*(0.15+0.85*t)*(wv+W_.chop*0.6*Math.sin(ph*13.7+x*xs+1.7)));
+        sy=yf-r*(1-0.1*t)+W_.amp*oh*0.15*t*Math.sin(ph*6.283*0.5+x*xs*0.5);const band=Math.max(0,Math.sin(ph*6.283+1.3));shade=(white?0.97-0.1*band:0.85-0.14*band)*W_.dark;}
       sx=Math.max(0,Math.min(ow-1,sx));const syi=Math.round(sy);if(syi<0||syi>=oh)continue;
       const j=4*(syi*ow+sx),sa=od[j+3]/255;if(sa<=0)continue;
       const f=strength*Math.pow(1-t,fadeP)*sa,o=ty*ow+x;
-      P[4*o]=od[j]*shade*f;P[4*o+1]=od[j+1]*shade*f;P[4*o+2]=od[j+2]*(water?Math.min(1,shade+0.08):shade)*f;P[4*o+3]=f;T[o]=t;}}
+      const tn=water?W_.tint:[1,1,1];P[4*o]=od[j]*shade*tn[0]*f;P[4*o+1]=od[j+1]*shade*tn[1]*f;P[4*o+2]=Math.min(255,od[j+2]*shade*tn[2])*f;P[4*o+3]=f;T[o]=t;}}
   if(mode!=='mirror'){const r0=Math.max(1,Math.round((water?0.006:0.012)*ow)),ch=[0,1,2,3].map(c=>{const a=new Float32Array(N);for(let i=0;i<N;i++)a[i]=P[4*i+c];return boxBlur(boxBlur(a,ow,LH,r0),ow,LH,r0);});
     for(let i=0;i<N;i++){const m=Math.min(1,T[i]*1.4+(water?0.25:0.15));for(let c=0;c<4;c++)P[4*i+c]=P[4*i+c]*(1-m)+ch[c][i]*m;}}
   const c=mk(ow,LH),x=c.getContext('2d'),id=x.createImageData(ow,LH),D=id.data;
@@ -452,17 +503,23 @@ function composite(obj,stage,target){
     else{g.addColorStop(0,'#262626');g.addColorStop(0.5,'#0c0c0c');g.addColorStop(1,'#000');}
     ctx.fillStyle=g;ctx.fillRect(0,0,out.width,out.height);}
   const so=mk(ow,oh),sx=so.getContext('2d');sx.imageSmoothingQuality='high';sx.drawImage(oc,x0,y0,w,h,0,0,ow,oh);
+  const lit=stage.light&&stage.light!=='none';
+  if(lit){const id=sx.getImageData(0,0,ow,oh),key=ow+'x'+oh;
+    const rnd_=(stage.lRound??35)/100,gk=key+'/'+rnd_;if(!obj._geo||obj._geo.key!==gk){obj._geo=objectGeometry(sx.getImageData(0,0,ow,oh).data,ow,oh,rnd_);obj._geo.key=gk;}
+    shadeObject(id.data,obj._geo,stage);sx.putImageData(id,0,0);}
   if(stage.glow>0||reflOn){const od=sx.getImageData(0,0,ow,oh).data,fl=floorLine(od,ow,oh);
     if(fl){
-      if(stage.glow>0){const L=floorLight(fl,ow,oh,white,(white?0.7:0.32)*stage.glow/100);
+      if(stage.glow>0){const lv=lit?lightVec(stage.lAz,stage.lEl):[0,0,1],shift=lit?-lv[0]*0.12*ow*(stage.lStr/100)*(1-lv[2]):0;
+        const L=floorLight(fl,ow,oh,white,(white?0.7:0.32)*stage.glow/100,shift);
         ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(L.canvas,ox+L.dx,oy,L.w,L.h);ctx.restore();}
-      if(reflOn)ctx.drawImage(reflection(od,ow,oh,fl,stage.reflMode,(stage.reflMode==='water'?0.75:0.55)*stage.refl/100,Math.round(oh*Rr),white),ox,oy);}}
+      if(reflOn)ctx.drawImage(reflection(od,ow,oh,fl,stage.reflMode,(stage.reflMode==='water'?0.75:0.55)*stage.refl/100,Math.round(oh*Rr),white,stage),ox,oy);}}
   ctx.drawImage(so,ox,oy);
   return out;
 }
 
 const DEF={smart:true,method:'model',sens:0,shadow:60,despill:true,snap:6,shrink:0,feather:1,fill:false,stray:true,clean:true,glass:false,glassAmt:60};
-const STAGE_DEF={backdrop:'black',grad:false,glow:35,reflMode:'none',refl:50,pad:14,frame:'fit',size:'native'};
+const STAGE_DEF={backdrop:'black',grad:false,glow:35,reflMode:'none',refl:50,pad:14,frame:'fit',size:'native',
+  light:'none',lRound:35,lAz:135,lEl:55,lStr:45,lSoft:70,lSpec:10,lRim:0,lWarm:0,lDepth:35,wSize:50,wAmp:50,wSpread:50,wChop:30,wColor:'clear'};
 
 /* Crop a canvas by a normalized rectangle {x,y,w,h} */
 function cropCanvas(c,r){const x=Math.round(r.x*c.width),y=Math.round(r.y*c.height),w=Math.max(1,Math.round(r.w*c.width)),h=Math.max(1,Math.round(r.h*c.height));

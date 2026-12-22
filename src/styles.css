@@ -126,3 +126,7 @@ details.adv summary{cursor:pointer;font-weight:650;font-size:13.5px;color:var(--
 details.adv[open] summary{color:var(--ink);margin-bottom:10px}
 .brand{display:flex;align-items:center;gap:14px;margin-bottom:8px}
 .brand .mark{width:clamp(40px,5vw,54px);height:auto;flex:none;border-radius:22%}
+.padwrap{display:flex;gap:12px;align-items:center;margin-top:10px}
+.padwrap canvas{width:132px;height:132px;border-radius:50%;cursor:crosshair;touch-action:none;flex:none;background:#000}
+.padwrap .note{margin:0}
+#lightRow[hidden],#waterRow[hidden]{display:none}

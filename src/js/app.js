@@ -6,6 +6,7 @@ const IS_ARTIFACT=!!(window.claude&&window.claude.use);
 const st={items:[],cur:-1,src:null,alpha:null,obj:null,base:null,view:'box',tool:null,
   stage:Object.assign({},STAGE_DEF),busy:false,pending:false,cropMode:false,markMsg:'',nextId:1};
 let lastSet=Object.assign({},DEF);
+const LKEYS=['lStr','lSoft','lSpec','lRim','lWarm','lDepth','lRound'],WKEYS=['wSize','wAmp','wSpread','wChop'];
 try{const s=JSON.parse(localStorage.getItem('vlb-stage4')||'null');if(s&&typeof s==='object')Object.assign(st.stage,s);}catch(e){}
 const view=$('#view'),vctx=view.getContext('2d'),stageEl=$('#stage');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -46,7 +47,9 @@ function syncControls(){
   $$('#backdrop button').forEach(b=>b.setAttribute('aria-checked',b.dataset.b===g.backdrop));
   $('#grad').checked=g.grad;for(const k of['glow','refl','pad'])$('#'+k).value=g[k];
   $('#frame').value=g.frame;$('#size').value=g.size;$('#reflMode').value=g.reflMode||'none';
-  $('#reflRow').hidden=!g.reflMode||g.reflMode==='none';
+  $('#reflRow').hidden=!g.reflMode||g.reflMode==='none';$('#waterRow').hidden=g.reflMode!=='water';$('#wColor').value=g.wColor||'clear';
+  $('#light').value=g.light||'none';$('#lightRow').hidden=!g.light||g.light==='none';
+  for(const k of LKEYS.concat(WKEYS))$('#'+k).value=g[k];drawPad();
   $('#floorLab').textContent=g.backdrop==='white'?'Floor shadow':'Floor glow';
   stageEl.style.background=g.backdrop==='white'?'#fff':'#000';
   $('#save').disabled=!it;$('#saveAll').hidden=st.items.length<2;$('#saveAll').textContent=`Save all ${st.items.length} as ZIP`;
@@ -60,6 +63,7 @@ function outputs(){
   $('#o-snap').textContent=s.snap||'Off';$('#o-shrink').textContent=s.shrink?s.shrink+' px':'Off';$('#o-feather').textContent=s.feather?s.feather+' px':'Off';
   $('#o-glow').textContent=g.glow?g.glow+'%':'Off';$('#o-refl').textContent=g.refl+'%';$('#o-pad').textContent=g.pad+'%';
   $('#o-brush').textContent=$('#brush').value+' px';
+  for(const k of LKEYS.concat(WKEYS))$('#o-'+k).textContent=k==='lWarm'?(g[k]>0?'+'+g[k]:g[k]):g[k]+'%';
 }
 function setCut(k,v){curSet()[k]=v;lastSet=Object.assign({},curSet());}
 $$('#method button').forEach(b=>b.addEventListener('click',()=>{setCut('method',b.dataset.m);syncControls();schedule();}));
@@ -69,13 +73,35 @@ $$('#backdrop button').forEach(b=>b.addEventListener('click',()=>{st.stage.backd
 for(const k of['glow','refl','pad'])$('#'+k).addEventListener('input',e=>{st.stage[k]=+e.target.value;outputs();stageChanged();});
 $('#grad').addEventListener('change',e=>{st.stage.grad=e.target.checked;stageChanged();});
 $('#reflMode').addEventListener('change',e=>{st.stage.reflMode=e.target.value;syncControls();stageChanged();});
+$('#wColor').addEventListener('change',e=>{st.stage.wColor=e.target.value;stageChanged();});
+for(const k of WKEYS)$('#'+k).addEventListener('input',e=>{st.stage[k]=+e.target.value;outputs();stageChanged();});
+$('#light').addEventListener('change',e=>{const v=e.target.value;st.stage.light=v;if(LIGHT_PRESETS[v])Object.assign(st.stage,LIGHT_PRESETS[v]);syncControls();stageChanged();});
+for(const k of LKEYS)$('#'+k).addEventListener('input',e=>{st.stage[k]=+e.target.value;if(k!=='lRound'&&st.stage.light!=='custom'){st.stage.light='custom';$('#light').value='custom';}outputs();drawPad();stageChanged();});
+/* light pad: a sphere lit with the same model; drag to aim */
+const pad=$('#lightPad'),pctx=pad.getContext('2d');
+function drawPad(){const g=st.stage,S=pad.width,R=S/2-2,img=pctx.createImageData(S,S),L=lightVec(g.lAz,g.lEl),col=lightColor(g.lWarm),wrap=0.15+0.85*g.lSoft/100,amb=0.18+0.32*g.lSoft/100;
+  const Hx=L[0],Hy=L[1],Hz=L[2]+1,hl=Math.hypot(Hx,Hy,Hz),sh=6+90*(1-g.lSoft/100);
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){const u=(x+0.5-S/2)/R,v=(y+0.5-S/2)/R,r2=u*u+v*v,j=4*(y*S+x);if(r2>1){img.data[j+3]=0;continue;}
+    const nz=Math.sqrt(1-r2),df=Math.max(0,(u*L[0]+v*L[1]+nz*L[2]+wrap)/(1+wrap)),sp=(g.lSpec/100)*Math.pow(Math.max(0,(u*Hx+v*Hy+nz*Hz)/hl),sh),rm=(g.lRim/100)*Math.pow(1-nz,2.2);
+    const b=(amb+(1-amb)*df)*150;for(let c=0;c<3;c++)img.data[j+c]=Math.min(255,b*col[c]+(sp+rm)*255*col[c]);img.data[j+3]=255;}
+  pctx.putImageData(img,0,0);const rr=(1-g.lEl/90)*R,px=S/2+rr*Math.cos(g.lAz*Math.PI/180),py=S/2-rr*Math.sin(g.lAz*Math.PI/180);
+  pctx.beginPath();pctx.arc(px,py,7,0,Math.PI*2);pctx.fillStyle='#fff';pctx.fill();pctx.lineWidth=2;pctx.strokeStyle='#e8a14a';pctx.stroke();
+  pad.setAttribute('aria-valuetext',`Light from ${Math.round(g.lAz)} degrees, ${Math.round(g.lEl)} degrees up`);}
+let padDrag=false;
+function aim(e){const r=pad.getBoundingClientRect(),R=r.width/2-2,dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,d=Math.min(1,Math.hypot(dx,dy)/R);
+  st.stage.lAz=(Math.atan2(-dy,dx)*180/Math.PI+360)%360;st.stage.lEl=90*(1-d);if(st.stage.light!=='custom'){st.stage.light='custom';$('#light').value='custom';}drawPad();stageChanged();}
+pad.addEventListener('pointerdown',e=>{e.preventDefault();padDrag=true;try{pad.setPointerCapture(e.pointerId);}catch(_){}aim(e);});
+pad.addEventListener('pointermove',e=>{if(padDrag)aim(e);});pad.addEventListener('pointerup',()=>{padDrag=false;});pad.addEventListener('pointercancel',()=>{padDrag=false;});
+pad.addEventListener('keydown',e=>{const g=st.stage,k=e.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k))return;e.preventDefault();
+  if(k==='ArrowLeft')g.lAz=(g.lAz+10)%360;if(k==='ArrowRight')g.lAz=(g.lAz+350)%360;if(k==='ArrowUp')g.lEl=Math.min(90,g.lEl+5);if(k==='ArrowDown')g.lEl=Math.max(0,g.lEl-5);
+  if(g.light!=='custom'){g.light='custom';$('#light').value='custom';}drawPad();stageChanged();});
 $('#frame').addEventListener('change',e=>{st.stage.frame=e.target.value;let n=0;st.items.forEach(it=>{if(it.crop){it.crop=null;n++;}});
   syncControls();stageChanged();if(n)status('Crops reset for the new frame shape');});
 $('#size').addEventListener('change',e=>{st.stage.size=e.target.value;saveStage();});
 $('#brush').addEventListener('input',outputs);
 function saveStage(){try{localStorage.setItem('vlb-stage4',JSON.stringify(st.stage));}catch(e){}}
 let stageRaf=0;
-function stageChanged(){saveStage();if(stageRaf)return;stageRaf=requestAnimationFrame(()=>{stageRaf=0;if(st.view==='box')render();});}
+function stageChanged(){saveStage();if(stageRaf)return;stageRaf=requestAnimationFrame(()=>{stageRaf=0;if(st.view==='box'||st.view==='depth')render();});}
 
 /* ---------- tools & views ---------- */
 function pickTool(t){
@@ -95,7 +121,7 @@ function updateHint(){
   if(!item())h='';
   else if(st.cropMode)h='Drag the box or its corners to crop. Press C or Done cropping when you’re finished.';
   else if(st.obj&&st.obj.empty&&st.view==='box')h='Nothing was detected as the object. Paint Keep marks on it in Photo view.';
-  else h={box:'This is the image you’ll save. Pick Keep or Remove to fix the cutout.',mask:'White is kept, black is removed, grey is a soft edge.',
+  else h={box:'This is the image you’ll save. Pick Keep or Remove to fix the cutout.',mask:'White is kept, black is removed, grey is a soft edge.',depth:'The surface smart lighting uses: color shows which way each point faces. Roundness changes how domed it is.',
     photo:st.tool?'Paint roughly to keep (amber) or remove (blue). When you lift, marks snap to edges; dimmed areas are removed.':'Dimmed areas will be removed. Pick Keep or Remove to paint corrections.'}[st.view];
   $('#hint').textContent=h;
 }
@@ -110,6 +136,9 @@ function render(){
     const shown=!st.cropMode&&it.crop?cropCanvas(out,it.crop):out;
     view.width=shown.width;view.height=shown.height;vctx.drawImage(shown,0,0);
     view.setAttribute('aria-label','Lightbox preview of '+it.name);
+  }else if(st.view==='depth'){
+    const dc=depthCanvas(st.obj,(st.stage.lRound??35)/100);view.width=dc.width;view.height=dc.height;vctx.fillStyle='#000';vctx.fillRect(0,0,dc.width,dc.height);vctx.drawImage(dc,0,0);
+    view.setAttribute('aria-label','Estimated surface (normal map) of '+it.name);
   }else{
     view.width=s.W;view.height=s.H;const img=vctx.createImageData(s.W,s.H),d=img.data,src=s.data,a=st.alpha,k=it.strokes;
     if(st.view==='mask'){for(let i=0,j=0;i<s.N;i++,j+=4){const v=a[i]*255;d[j]=d[j+1]=d[j+2]=v;d[j+3]=255;}}
@@ -274,7 +303,7 @@ document.addEventListener('keydown',e=>{
   if(k==='k')pickTool('keep');else if(k==='x')pickTool('remove');else if(k==='e')pickTool('erase');
   else if(k==='escape'){if(st.cropMode)toggleCrop(false);else if(st.tool)pickTool(st.tool);}
   else if(k==='['||k===']'){const b=$('#brush');b.value=cl(+b.value+(k===']'?4:-4),4,80);outputs();}
-  else if(k==='c')toggleCrop();else if(k==='1')setView('box');else if(k==='2')setView('photo');else if(k==='3')setView('mask');
+  else if(k==='c')toggleCrop();else if(k==='1')setView('box');else if(k==='2')setView('photo');else if(k==='3')setView('mask');else if(k==='4')setView('depth');
   else if(k==='arrowright'&&st.cur<st.items.length-1)select(st.cur+1);else if(k==='arrowleft'&&st.cur>0)select(st.cur-1);
 });
 
