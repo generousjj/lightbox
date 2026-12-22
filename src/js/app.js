@@ -55,7 +55,7 @@ function syncControls(){
   for(const k of LKEYS.concat(WKEYS))$('#'+k).value=g[k];drawPad();
   $('#floorLab').textContent=g.backdrop==='white'?'Floor shadow':'Floor glow';
   stageEl.style.background=g.backdrop==='white'?'#fff':'#000';
-  $('#save').disabled=!it;$('#saveAll').hidden=st.items.length<2;$('#saveAll').textContent=`Save all ${st.items.length} as ZIP`;
+  $('#save').disabled=!it;$('#saveAll').hidden=st.items.length<2;$('#saveAll').textContent=TOUCH&&navigator.share?`Save all ${st.items.length}`:`Save all ${st.items.length} as ZIP`;
   $('#cropReset').disabled=!(it&&it.crop);$('#cropBtn').textContent=st.cropMode?'Done cropping':'Crop';
   $('#cropBtn').setAttribute('aria-pressed',st.cropMode);
   outputs();
@@ -332,7 +332,20 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- saving ---------- */
 const downloadsP=IS_ARTIFACT?Promise.race([window.claude.use('downloads').catch(()=>null),wait(8000).then(()=>null)]):Promise.resolve(null);
+/* Phones and tablets: hand files to the share sheet, whose "Save Image" puts them in the photo library.
+   Safari only opens it shortly after a tap; if a long render used that up, offer a one-tap button with the file ready. */
+const TOUCH=matchMedia('(pointer:coarse)').matches;
+const shareable=files=>{try{return!!(TOUCH&&navigator.share&&navigator.canShare&&navigator.canShare({files}));}catch(e){return false;}};
+let pendingShare=null;
+async function shareFiles(files){
+  try{await navigator.share({files});$('#sharebox').hidden=true;pendingShare=null;return'saved';}
+  catch(e){if(e&&e.name==='AbortError'){$('#sharebox').hidden=true;pendingShare=null;return'declined';}
+    if(e&&e.name==='NotAllowedError'){pendingShare=files;$('#sharebox').hidden=false;return'needs-tap';}throw e;}
+}
+$('#shareNow').addEventListener('click',async()=>{if(!pendingShare)return;const n=pendingShare.length,r=await shareFiles(pendingShare);
+  status(r==='saved'?(n>1?`Shared ${n} images`:'Shared'):r==='declined'?'':'');});
 async function saveFile(name,blob,fallback){
+  if(!IS_ARTIFACT){const f=new File([blob],name,{type:blob.type||'image/png'});if(shareable([f]))return shareFiles([f]);}
   if(IS_ARTIFACT){const d=await downloadsP;
     if(d){try{await d.save({filename:name,data:blob});return'saved';}catch(e){if(e&&e.code==='declined')return'declined';}}
     if(fallback){$('#fbimg').src=fallback.toDataURL('image/png');$('#fallback').hidden=false;return'shown';}
@@ -361,7 +374,7 @@ async function renderFull(it){
 $('#save').addEventListener('click',async()=>{
   const it=item();if(!it||!st.alpha)return;const btn=$('#save');btn.disabled=true;status('Rendering full size…');await wait(20);
   try{const out=await renderFull(it),r=await saveFile(pngName(it),await canvasBlob(out),out);
-    status(r==='saved'?`Saved ${out.width}×${out.height} PNG`:r==='shown'?'Your PNG is below the Save button':r==='declined'?'':'Saving isn’t available in this view');}
+    status(r==='saved'?`Saved ${out.width}×${out.height} PNG`:r==='needs-tap'?'Ready: tap Save to Photos below':r==='shown'?'Your PNG is below the Save button':r==='declined'?'':'Saving isn’t available in this view');}
   catch(e){console.error(e);status('Saving failed. Try a smaller size.');}
   btn.disabled=false;
 });
@@ -370,8 +383,11 @@ $('#saveAll').addEventListener('click',async()=>{
   try{for(let i=0;i<st.items.length;i++){status(`Rendering ${i+1} of ${st.items.length}…`);await wait(20);
       const it=st.items[i],out=await renderFull(it),b=await canvasBlob(out);let n=pngName(it),k=2;while(used.has(n))n=pngName(it).replace(/\.png$/,`-${k++}.png`);used.add(n);
       files.push({name:n,data:await blobBytes(b)});}
-    const r=await saveFile('lightbox-photos.zip',zipStore(files),null);
-    status(r==='saved'?`Saved ${files.length} photos as a ZIP`:r==='declined'?'':'Saving isn’t available in this view');}
+    const asFiles=files.map(f=>new File([f.data],f.name,{type:'image/png'}));
+    if(!IS_ARTIFACT&&shareable(asFiles)){const r=await shareFiles(asFiles);
+      status(r==='saved'?`Shared ${files.length} images`:r==='needs-tap'?`Ready: tap Save to Photos below`:'');}
+    else{const r=await saveFile('lightbox-photos.zip',zipStore(files),null);
+      status(r==='saved'?`Saved ${files.length} photos as a ZIP`:r==='declined'?'':'Saving isn’t available in this view');}}
   catch(e){console.error(e);status('Saving failed. Try a smaller size.');}
   btn.disabled=false;
 });

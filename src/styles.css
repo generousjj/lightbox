@@ -174,3 +174,5 @@ details.fine[open] summary{color:var(--ink)}
 .attribution-link{color:var(--muted);font-size:13.5px;text-decoration:none;letter-spacing:.01em}
 .attribution-link strong{color:var(--ink);font-weight:700}
 .attribution-link:hover strong{text-decoration:underline;text-underline-offset:3px}
+.sharebox{margin-top:12px}
+.sharebox .note{margin-top:6px}
