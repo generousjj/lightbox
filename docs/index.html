@@ -1532,8 +1532,9 @@ $('#saveAll').addEventListener('click',async()=>{
 /* ---------- examples ---------- */
 async function loadExamples(){
   const el=document.getElementById('examples-data');
-  if(el)return JSON.parse(el.textContent).map(e=>Object.assign(e,{ref:e.uri}));
-  try{const base=window.LIGHTBOX_BASE||'',r=await fetch(base+'examples/examples.json');return(await r.json()).map(e=>Object.assign(e,{ref:base+'examples/'+e.file}));}
+  if(el)return JSON.parse(el.textContent).map(e=>Object.assign(e,{ref:e.uri,resultRef:e.resultUri||null}));
+  try{const base=window.LIGHTBOX_BASE||'',r=await fetch(base+'examples/examples.json');
+    return(await r.json()).map(e=>Object.assign(e,{ref:base+'examples/'+e.file,resultRef:e.result?base+'examples/'+e.result:null}));}
   catch(e){return[];}
 }
 let EXAMPLES=[];
@@ -1557,9 +1558,14 @@ async function buildExamples(){
     const ai=document.createElement('img');ai.src=ex.ref;ai.alt='';ai.style.cssText='width:100%;height:100%;object-fit:cover';a.append(ai);
     const h=document.createElement('h3');h.textContent=ex.title;const p=document.createElement('p');p.className='credit';creditInto(p,ex);
     btn.append(pair,h);card.append(btn,p);grid.append(card);btn.addEventListener('click',()=>openExample(i));return b;});
+  EXAMPLES.forEach((ex,i)=>{if(!ex.resultRef)return;const look=Object.assign({},STAGE_DEF,ex.preview||{}),im=document.createElement('img');
+    im.src=ex.resultRef;im.alt=`${ex.title} as a lightbox shot`;im.style.cssText='width:100%;height:100%;object-fit:contain';
+    cards[i].style.background=look.backdrop==='white'?'#fff':'#000';cards[i].append(im);});
+  if(EXAMPLES.every(ex=>ex.resultRef))return;   // all pre-rendered: the model isn't needed until a photo is opened
   await wait(400);while(st.busy)await wait(200);
   const net=await getNet(makeGL);
   for(let i=0;i<EXAMPLES.length;i++){
+    if(EXAMPLES[i].resultRef)continue;
     while(st.busy)await wait(200);
     try{const ex=EXAMPLES[i],src=readSource(await decodeImage(ex.ref),ex.title,820,false),set=Object.assign({},DEF,ex.set);
       await runModel(src,net,async()=>{await wait(0);});

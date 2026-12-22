@@ -34,7 +34,8 @@
       "wSpread": 50,
       "wChop": 68,
       "wColor": "dark"
-    }
+    },
+    "result": "apple.result.jpg"
   },
   {
     "title": "Retro trim phone",
@@ -60,7 +61,8 @@
       "lRim": 0,
       "lWarm": 0,
       "lDepth": 35
-    }
+    },
+    "result": "phone.result.jpg"
   },
   {
     "title": "Rubber duck on a laptop",
@@ -77,6 +79,7 @@
     "preview": {
       "backdrop": "white",
       "glow": 55
-    }
+    },
+    "result": "duck.result.jpg"
   }
 ]

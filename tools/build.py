@@ -75,6 +75,8 @@ weights = base64.b64encode(open(P('model/u2netp.f16.bin'), 'rb').read()).decode(
 examples = json.load(open(P('examples/examples.json')))
 for e in examples:
     e['uri'] = 'data:image/jpeg;base64,' + base64.b64encode(open(P('examples', e['file']), 'rb').read()).decode()
+    if e.get('result'):
+        e['resultUri'] = 'data:image/jpeg;base64,' + base64.b64encode(open(P('examples', e['result']), 'rb').read()).decode()
 data = ('<script type="application/json" id="net-graph">' + graph + '</script>\n'
         '<script type="text/plain" id="net-w">' + weights + '</script>\n'
         '<script type="application/json" id="examples-data">' + json.dumps(examples).replace('</', '<\\/') + '</script>\n')
