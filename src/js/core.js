@@ -483,11 +483,43 @@ function recedingEdge(yb,p0,dir,limit,wObj,h){
   }
   return null;
 }
+/* Contour floor: shadow and reflection follow the object's visible bottom edge segment by segment
+   (e.g. a cord in front, a base corner, a receding base edge), instead of one plane-like edge per side.
+   Narrow upward gaps (between feet, under a cord loop) are bridged; steep parts such as a round object's
+   sides are not followed, and the floor continues nearly flat there. */
+function contourFloor(yb,x0,x1,w,h){
+  const n=x1-x0+1,wObj=Math.max(1,x1-x0);if(n<2)return null;
+  const f=new Float32Array(n);let prev=-1;
+  for(let i=0;i<n;i++){const y=yb[x0+i];if(y>=0){if(prev>=0&&i-prev>1)for(let k=prev+1;k<i;k++)f[k]=f[prev]+(y-f[prev])*(k-prev)/(i-prev);f[i]=y;prev=i;}}
+  if(prev<0)return null;
+  for(let i=0;i<n&&yb[x0+i]<0;i++)f[i]=f[n-1];   // (edge columns are always opaque, but stay safe)
+  const r=Math.max(2,Math.round(0.05*wObj)),run=(a,mx)=>{const o=new Float32Array(n);for(let i=0;i<n;i++){let v=a[i];
+    for(let k=Math.max(0,i-r);k<=Math.min(n-1,i+r);k++)v=mx?Math.max(v,a[k]):Math.min(v,a[k]);o[i]=v;}return o;};
+  const g=run(run(f,true),false);   // closing: fills narrow upward excursions of the bottom edge
+  const tol=Math.max(1.5,0.012*Math.max(wObj,0.6*h)),keep=new Uint8Array(n);keep[0]=keep[n-1]=1;
+  const dp=(a,b)=>{let m=-1,md=tol;for(let i=a+1;i<b;i++){const yl=g[a]+(g[b]-g[a])*(i-a)/(b-a),d=Math.abs(g[i]-yl);if(d>md){md=d;m=i;}}
+    if(m>=0){keep[m]=1;dp(a,m);dp(m,b);}};
+  dp(0,n-1);
+  const V=[];for(let i=0;i<n;i++)if(keep[i])V.push([i,g[i]]);
+  const lo=V.reduce((m,p,i)=>p[1]>V[m][1]?i:m,0),SMAX=0.8;
+  // walk out from the lowest vertex while segments are plausible contacts
+  const side=dir=>{const c=[V[lo]];for(let i=lo+dir;i>=0&&i<V.length;i+=dir){const a=c[c.length-1],b=V[i],sl=(b[1]-a[1])/Math.max(1,Math.abs(b[0]-a[0]));
+      if(Math.abs(sl)>SMAX&&Math.abs(b[0]-a[0])>0.04*wObj){   /* long steep run = a round side; short steps (feet) are fine */const ext=Math.max(-0.25,Math.min(0.25,c.length>1?(a[1]-c[c.length-2][1])/Math.max(1,Math.abs(a[0]-c[c.length-2][0])):0));return{c,ext};}c.push(b);}
+    return{c,ext:0};};
+  const L=side(-1),R=side(1),pl=L.c.slice().reverse().concat(R.c.slice(1)),yf=new Float32Array(w);let k=0;
+  for(let x=0;x<w;x++){const i=x-x0;let y;
+    if(i<=pl[0][0])y=pl[0][1]+(pl[0][0]-i)*L.ext;
+    else if(i>=pl[pl.length-1][0])y=pl[pl.length-1][1]+(i-pl[pl.length-1][0])*R.ext;
+    else{while(pl[k+1][0]<i)k++;const a=pl[k],b=pl[k+1];y=a[1]+(b[1]-a[1])*(i-a[0])/Math.max(1,b[0]-a[0]);}
+    yf[x]=yb[x]>=0?Math.max(yb[x],y):y;}
+  return yf;
+}
 /* Floor line: the lower convex envelope of the object's bottom contour (where it would touch the ground) */
-function floorLine(d,w,h){
+function floorLine(d,w,h,mode){
   const yb=new Float32Array(w).fill(-1);let ymax=-1,x0=-1,x1=-1;
   for(let x=0;x<w;x++){for(let y=h-1;y>=0;y--)if(d[4*(y*w+x)+3]>128){yb[x]=y;break;}if(yb[x]>=0){if(x0<0)x0=x;x1=x;if(yb[x]>ymax)ymax=yb[x];}}
   if(x0<0)return null;
+  if(mode==='contour'){const yfC=contourFloor(yb,x0,x1,w,h);if(yfC)return{yb,yf:yfC,x0,x1};}
   const thr=ymax-0.35*h,pts=[];for(let x=x0;x<=x1;x++)if(yb[x]>=thr)pts.push([x,yb[x]]);
   const hull=[];for(const p of pts){while(hull.length>=2){const a=hull[hull.length-2],b=hull[hull.length-1];if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])>=0)hull.pop();else break;}hull.push(p);}
   // Preserve the conservative hull-based estimate for rounded or ambiguous silhouettes.
@@ -582,7 +614,7 @@ function composite(obj,stage,target){
   if(lit){const id=sx.getImageData(0,0,ow,oh),key=ow+'x'+oh;
     const rnd_=(stage.lRound??35)/100,gk=key+'/'+rnd_;if(!obj._geo||obj._geo.key!==gk){obj._geo=objectGeometry(sx.getImageData(0,0,ow,oh).data,ow,oh,rnd_);obj._geo.key=gk;}
     shadeObject(id.data,obj._geo,stage);sx.putImageData(id,0,0);}
-  if(stage.glow>0||reflOn){const od=sx.getImageData(0,0,ow,oh).data,fl=floorLine(od,ow,oh);
+  if(stage.glow>0||reflOn){const od=sx.getImageData(0,0,ow,oh).data,fl=floorLine(od,ow,oh,stage.floorMode||'contour');
     if(fl){
       if(stage.glow>0){const lv=lit?lightVec(stage.lAz,stage.lEl):[0,0,1],shift=lit?-lv[0]*0.12*ow*(stage.lStr/100)*(1-lv[2]):0;
         const L=floorLight(fl,ow,oh,white,(white?0.7:0.32)*stage.glow/100,shift);
@@ -593,7 +625,7 @@ function composite(obj,stage,target){
 }
 
 const DEF={smart:true,method:'model',sens:0,shadow:60,despill:true,snap:6,shrink:0,feather:1,fill:false,stray:true,clean:true,glass:false,glassAmt:60};
-const STAGE_DEF={backdrop:'black',grad:false,glow:35,reflMode:'none',refl:50,pad:14,frame:'fit',size:'native',
+const STAGE_DEF={backdrop:'black',grad:false,glow:35,floorMode:'contour',reflMode:'none',refl:50,pad:14,frame:'fit',size:'native',
   light:'none',lRound:35,lAz:135,lEl:55,lStr:45,lSoft:70,lSpec:10,lRim:0,lWarm:0,lDepth:35,wSize:50,wAmp:50,wSpread:50,wChop:30,wColor:'clear'};
 
 /* Crop a canvas by a normalized rectangle {x,y,w,h} */

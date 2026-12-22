@@ -49,7 +49,7 @@ function syncControls(){
   $('#glassRow').hidden=!s.glass;
   $$('#backdrop button').forEach(b=>b.setAttribute('aria-checked',b.dataset.b===g.backdrop));
   $('#grad').checked=g.grad;for(const k of['glow','refl','pad'])$('#'+k).value=g[k];
-  $('#frame').value=g.frame;$('#size').value=g.size;$('#reflMode').value=g.reflMode||'none';
+  $('#frame').value=g.frame;$('#size').value=g.size;$('#reflMode').value=g.reflMode||'none';$('#floorMode').value=g.floorMode||'contour';
   $('#reflRow').hidden=!g.reflMode||g.reflMode==='none';$('#waterRow').hidden=g.reflMode!=='water';$('#wColor').value=g.wColor||'clear';
   $('#light').value=g.light||'none';$('#lightRow').hidden=!g.light||g.light==='none';
   for(const k of LKEYS.concat(WKEYS))$('#'+k).value=g[k];drawPad();
@@ -76,6 +76,7 @@ $$('#backdrop button').forEach(b=>b.addEventListener('click',()=>{st.stage.backd
 for(const k of['glow','refl','pad'])$('#'+k).addEventListener('input',e=>{st.stage[k]=+e.target.value;outputs();stageChanged();});
 $('#grad').addEventListener('change',e=>{st.stage.grad=e.target.checked;stageChanged();});
 $('#reflMode').addEventListener('change',e=>{st.stage.reflMode=e.target.value;syncControls();stageChanged();});
+$('#floorMode').addEventListener('change',e=>{st.stage.floorMode=e.target.value;stageChanged();});
 $('#wColor').addEventListener('change',e=>{st.stage.wColor=e.target.value;stageChanged();});
 for(const k of WKEYS)$('#'+k).addEventListener('input',e=>{st.stage[k]=+e.target.value;outputs();stageChanged();});
 $('#light').addEventListener('change',e=>{const v=e.target.value;st.stage.light=v;if(LIGHT_PRESETS[v])Object.assign(st.stage,LIGHT_PRESETS[v]);syncControls();stageChanged();});

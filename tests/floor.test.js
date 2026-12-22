@@ -8,14 +8,14 @@ const { floorLine } = new Function(
   '\nreturn { floorLine };'
 )();
 
-function silhouette(w,h,bottom) {
+function silhouette(w,h,bottom,mode) {
   const rgba = new Uint8ClampedArray(w*h*4);
   for(let x=0;x<w;x++){
     const yb=bottom(x);
     if(yb<0)continue;
     for(let y=0;y<=Math.min(h-1,Math.round(yb));y++)rgba[4*(y*w+x)+3]=255;
   }
-  return floorLine(rgba,w,h);
+  return floorLine(rgba,w,h,mode);
 }
 function assertAttached(fl,start,end,tol){
   for(let x=start;x<=end;x++){
@@ -53,4 +53,30 @@ assertAttached(flat,0,99,0);
 assert.equal(silhouette(10,10,()=>-1),null);
 const single=silhouette(10,10,x=>x===5?9:-1);
 assertAttached(single,5,5,0);
+// Contour mode follows the visible bottom edge, including a concave kink (a raised base corner between a
+// low foreground cord and the front foot) and short steep steps (feet), which a plane fit cannot represent.
+for(const scale of [0.5,1,2]){
+  const w=Math.round(800*scale),h=Math.round(600*scale);
+  const phone=x=>{
+    if(x<180)return 560+0.03*(x-90)*(x-90)/90;      // cord loop resting in front
+    if(x<300)return 545;                              // raised base corner
+    if(x<440)return 545+0.36*(x-300);                 // base edge down to the front
+    if(x<460)return 595+1.2*(x-440);                  // short steep foot step
+    if(x<500)return 619;                              // front foot
+    return 619-0.62*(x-500);                          // receding right edge
+  };
+  for(const reverse of [false,true]){
+    const fl=silhouette(w,h,x=>{const X=(reverse?w-1-x:x)/scale;return X<20||X>780?-1:scale*phone(X);},'contour');
+    const at=X=>reverse?w-1-Math.round(X*scale):Math.round(X*scale);
+    for(const X of [100,240,370,480,600,700]){const x=at(X);
+      assert(fl.yf[x]>=fl.yb[x],'contour floor must not cross into the silhouette');
+      assert(fl.yf[x]-fl.yb[x]<=Math.max(3,8*scale),`contour floor detached at ${X}: ${fl.yf[x]-fl.yb[x]} px`);}
+  }
+}
+// Round sides are still not followed in contour mode.
+const roundC=silhouette(600,600,x=>300+299*Math.sqrt(Math.max(0,1-((x-299.5)/300)**2)),'contour');
+assert(roundC.yf[25]-roundC.yb[25]>40,'contour floor should not climb a round side');
+assertAttached(roundC,290,310,2);
+assertAttached(silhouette(100,80,()=>75,'contour'),0,99,0);
+console.log('PASS floor geometry (contour): kinked phone-like base with feet, mirrored and scaled, round, flat');
 console.log('PASS floor geometry: oblique noisy bases, mirrored and scaled, round, flat, empty, single-column');
