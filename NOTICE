@@ -11,7 +11,8 @@ https://github.com/danielgatis/rembg) and converted to this repository's format
 by tools/export_model.py (constant-folded graph, float16 weights).
 
 Example photos (examples/) are licensed separately; see examples/LICENSES.md:
-  car.jpg    "green car" by wetwebwork, CC BY 2.0, https://www.flickr.com/photos/wetwebwork/2931296449
+  apple.jpg  "apple picking 3" by In Memoriam: Andy / Andrew Fogg, CC BY 2.0, https://www.flickr.com/photos/ndrwfgg/282363160
   phone.jpg  "5296 WDYBT trim phone green" by WhereDidYouBuyThat.com, CC BY 2.0,
              https://www.flickr.com/photos/wheredidyoubuythatcom/3830520932
-  Both resized; shown cut out, relit and composited by this tool.
+  duck.jpg   "Rubber duck" by Yu-hsiang Lin, CC BY-NC-SA 2.0, https://www.flickr.com/photos/genius-philippe/10040936155
+  Shown cut out, relit and composited by this tool. Derivatives of the CC BY-NC-SA photo are CC BY-NC-SA 2.0.

@@ -6,9 +6,9 @@ Turn photos of objects into clean black or white lightbox shots, in your browser
 
 **[lightbox.judestjohn.com](https://lightbox.judestjohn.com)**
 
-![A grass-covered Smart car parked on a street (left) and the same photo as a black lightbox shot with a glossy floor reflection, made by this tool (right)](social.png)
+![A green retro telephone photographed on white (left) and the same photo turned into a black lightbox shot with soft studio light and a glossy floor, made by this tool (right)](social.png)
 
-<sub>Photo: [“green car”](https://www.flickr.com/photos/wetwebwork/2931296449) by [wetwebwork](https://www.flickr.com/photos/wetwebwork/), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/); right side cut out and relit by Virtual Lightbox.</sub>
+<sub>Photo: [“5296 WDYBT trim phone green”](https://www.flickr.com/photos/wheredidyoubuythatcom/3830520932) by [WhereDidYouBuyThat.com](https://www.flickr.com/photos/wheredidyoubuythatcom/), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/); right side cut out and relit by Virtual Lightbox.</sub>
 
 A small trained segmentation network finds the object, a color-guided filter snaps the outline to your original pixels, and the object is placed on a lightbox with a floor shadow or glow and optional reflections. Nothing is generated or painted in: every pixel of the object comes from your camera. Photos never leave your device; there is no server.
 
@@ -78,7 +78,7 @@ After editing `src/`, run `python3 tools/build.py` and commit `docs/` along with
 ## Credits
 
 - U²-Net: Xuebin Qin et al., *U²-Net: Going Deeper with Nested U-Structure for Salient Object Detection*, Pattern Recognition 2020. Apache-2.0. ONNX export via [rembg](https://github.com/danielgatis/rembg) (MIT).
-- Example photos (licensed separately, see [`examples/LICENSES.md`](examples/LICENSES.md)): [“green car”](https://www.flickr.com/photos/wetwebwork/2931296449) by [wetwebwork](https://www.flickr.com/photos/wetwebwork/) and [“5296 WDYBT trim phone green”](https://www.flickr.com/photos/wheredidyoubuythatcom/3830520932) by [WhereDidYouBuyThat.com](https://www.flickr.com/photos/wheredidyoubuythatcom/), both [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/); shown cut out and relit by this tool.
+- Example photos are licensed separately (see [`examples/LICENSES.md`](examples/LICENSES.md)): [“apple picking 3”](https://www.flickr.com/photos/ndrwfgg/282363160) by In Memoriam: Andy / Andrew Fogg and [“5296 WDYBT trim phone green”](https://www.flickr.com/photos/wheredidyoubuythatcom/3830520932) by WhereDidYouBuyThat.com (both [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)), and [“Rubber duck”](https://www.flickr.com/photos/genius-philippe/10040936155) by Yu-hsiang Lin ([CC BY-NC-SA 2.0](https://creativecommons.org/licenses/by-nc-sa/2.0/), non-commercial); all shown cut out and relit by this tool.
 
 ## License
 

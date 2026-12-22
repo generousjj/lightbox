@@ -1,16 +1,15 @@
 [
   {
-    "title": "Grass-covered Smart car",
-    "origTitle": "green car",
-    "file": "car.jpg",
-    "author": "wetwebwork",
-    "authorUrl": "https://www.flickr.com/photos/wetwebwork/",
-    "source": "https://www.flickr.com/photos/wetwebwork/2931296449",
+    "title": "Apple on a fence post",
+    "origTitle": "apple picking 3",
+    "file": "apple.jpg",
+    "author": "In Memoriam: Andy / Andrew Fogg",
+    "authorUrl": "https://www.flickr.com/photos/ndrwfgg/",
+    "source": "https://www.flickr.com/photos/ndrwfgg/282363160",
     "license": "CC BY 2.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
     "set": {
-      "method": "model",
-      "sens": 12
+      "method": "model"
     },
     "preview": {
       "backdrop": "black",
@@ -43,6 +42,23 @@
       "lRim": 0,
       "lWarm": 0,
       "lDepth": 35
+    }
+  },
+  {
+    "title": "Rubber duck on a laptop",
+    "origTitle": "Rubber duck",
+    "file": "duck.jpg",
+    "author": "Yu-hsiang Lin",
+    "authorUrl": "https://www.flickr.com/photos/genius-philippe/",
+    "source": "https://www.flickr.com/photos/genius-philippe/10040936155",
+    "license": "CC BY-NC-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/2.0/",
+    "set": {
+      "method": "model"
+    },
+    "preview": {
+      "backdrop": "white",
+      "glow": 55
     }
   }
 ]
