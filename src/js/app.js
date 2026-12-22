@@ -114,6 +114,7 @@ function pickTool(t){
 $$('#tools button').forEach(b=>b.addEventListener('click',()=>pickTool(b.dataset.t)));
 $$('.tab').forEach(t=>t.addEventListener('click',()=>setView(t.dataset.view)));
 function setView(v){
+  if(v!=='box'&&!item())return;
   st.view=v;if(v!=='box'&&st.cropMode)toggleCrop(false);
   $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.view===v));
   stageEl.classList.toggle('painting',!!st.tool&&v==='photo');updateHint();render();
@@ -131,6 +132,8 @@ function updateHint(){
 /* ---------- rendering ---------- */
 function render(){
   const it=item();$('#empty').hidden=!!it;view.style.visibility=it?'visible':'hidden';
+  $$('.tab').forEach(t=>{if(t.dataset.view!=='box'){t.disabled=!it;t.title=it?'':'Open a photo first';}});
+  if(!it&&st.view!=='box'){st.view='box';$$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.view==='box'));stageEl.classList.remove('painting');}
   if(!it||!st.src||!st.alpha){placeCrop();return;}
   const s=st.src;
   if(st.view==='box'){
@@ -292,8 +295,12 @@ $('#plateFile').addEventListener('change',async e=>{
     if(Math.abs(st.src.W/st.src.H-c.width/c.height)/(st.src.W/st.src.H)>0.03)status('The empty-scene photo has a different shape; results may be off.');schedule(0);}
   catch(err){status('This file couldn’t be opened. Export it as JPG or PNG and try again.');}
 });
-['dragenter','dragover'].forEach(t=>stageEl.addEventListener(t,e=>{e.preventDefault();stageEl.classList.add('dragging');}));
-['dragleave','drop'].forEach(t=>stageEl.addEventListener(t,e=>{e.preventDefault();stageEl.classList.remove('dragging');}));
+let dragDepth=0;const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
+stageEl.addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();dragDepth++;stageEl.classList.add('dragging');});
+stageEl.addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';});
+stageEl.addEventListener('dragleave',e=>{if(!hasFiles(e))return;dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)stageEl.classList.remove('dragging');});
+stageEl.addEventListener('drop',e=>{e.preventDefault();dragDepth=0;stageEl.classList.remove('dragging');});
+window.addEventListener('dragend',()=>{dragDepth=0;stageEl.classList.remove('dragging');});
 stageEl.addEventListener('drop',e=>{if(e.dataTransfer&&e.dataTransfer.files.length)addFiles(e.dataTransfer.files);});
 document.addEventListener('paste',e=>{const fs=[...(e.clipboardData&&e.clipboardData.files||[])];if(fs.length)addFiles(fs);});
 

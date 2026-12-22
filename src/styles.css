@@ -154,3 +154,5 @@ footer .cols p{max-width:none}
 details.fine{margin-top:10px}
 details.fine summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)}
 details.fine[open] summary{color:var(--ink)}
+.tab:disabled{opacity:.38;cursor:not-allowed}
+.drop{pointer-events:none}
