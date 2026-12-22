@@ -24,7 +24,10 @@ for code in js:
 def inline(page, head, data, runtime_cfg):
     page = page.replace('<link rel="stylesheet" href="styles.css">', '<style>\n' + css + '\n</style>')
     page = page.replace('<!--HEAD-->', head)
-    scripts = '<script>window.LIGHTBOX_CONFIG=' + json.dumps(runtime_cfg) + ';</script>\n' + data
+    scripts = ('<script>window.LIGHTBOX_CONFIG=' + json.dumps(runtime_cfg) + ';'
+               # assets live next to index.html: under basePath when served there (e.g. judestjohn.com/lightbox), else at the root
+               '(function(){var b=window.LIGHTBOX_CONFIG.basePath||"";window.LIGHTBOX_BASE=(b&&location.pathname.indexOf(b)===0)?b+"/":"/";})();'
+               '</script>\n' + data)
     page = page.replace('<!--DATA-->', scripts)
     page = re.sub(r'<script src="js/core.js"></script>\s*<script src="js/engine.js"></script>\s*<script src="js/app.js"></script>',
                   lambda m: '\n'.join('<script>\n' + c + '\n</script>' for c in js), page)
@@ -32,7 +35,7 @@ def inline(page, head, data, runtime_cfg):
 
 desc = cfg.get('description', '')
 favicon = "<link rel=\"icon\" href=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔦</text></svg>\">"
-runtime = {'repo': cfg.get('repo', ''), 'domain': cfg.get('domain', '')}
+runtime = {'repo': cfg.get('repo', ''), 'domain': cfg.get('domain', ''), 'basePath': cfg.get('basePath', '')}
 
 # ---------- website ----------
 url = 'https://' + cfg['domain'] + '/' if cfg.get('domain') else ''
@@ -41,7 +44,7 @@ site_head = '\n'.join([
     '<meta property="og:title" content="Virtual Lightbox">',
     f'<meta property="og:description" content="{desc}">',
     f'<meta property="og:url" content="{url}">' if url else '',
-    f'<meta property="og:image" content="{url}social.png">' if url else '',
+    f'<meta property="og:image" content="{cfg.get("ogImage") or url + "social.png"}">' if url else '',
     '<meta name="twitter:card" content="summary_large_image">',
     favicon,
 ])
@@ -54,8 +57,11 @@ shutil.copytree(P('model'), os.path.join(out, 'model'), ignore=shutil.ignore_pat
 shutil.copytree(P('examples'), os.path.join(out, 'examples'))
 if os.path.exists(P('social.png')):
     shutil.copy(P('social.png'), os.path.join(out, 'social.png'))
-if cfg.get('domain'):
-    open(os.path.join(out, 'CNAME'), 'w').write(cfg['domain'] + '\n')
+cname = os.path.join(out, 'CNAME')
+if cfg.get('domain') and cfg.get('githubPagesCname', True):
+    open(cname, 'w').write(cfg['domain'] + '\n')
+elif os.path.exists(cname):
+    os.remove(cname)
 open(os.path.join(out, '.nojekyll'), 'w').write('')
 
 # ---------- single file ----------

@@ -62,13 +62,14 @@ node tests/engine.test.js          # compares the JavaScript engine with it
 
 Expected: `PASS  mean |diff| 0.002…`. The small residual comes from storing weights as float16.
 
-## Publish on GitHub Pages
+## Deployment
 
-1. Push this repository to GitHub.
-2. In **Settings → Pages**, choose **Deploy from a branch**, branch `main`, folder `/docs`.
-3. At the DNS provider for `judestjohn.com`, add a **CNAME** record: name `lightbox`, value `generousjj.github.io`.
-4. Back in **Settings → Pages**, confirm the custom domain `lightbox.judestjohn.com` (the build already writes `docs/CNAME`) and turn on **Enforce HTTPS** once the certificate is ready.
-5. Optional: put the repository URL in `site.json` under `repo` and rebuild to show a "Source on GitHub" link.
+The live site is served by the portfolio site ([generousjj/judestjohn](https://github.com/generousjj/judestjohn)) on Vercel:
+
+1. `python3 tools/build.py`
+2. Copy `docs/` into the portfolio's `public/lightbox/` and push. It appears at `judestjohn.com/lightbox`, and a host rewrite in its `next.config.mjs` serves the same files at `lightbox.judestjohn.com`.
+
+The page finds its model and examples from `basePath` in `site.json` (`/lightbox`) when served under that path, and from the root otherwise, so the same build also works on GitHub Pages or any static host.
 
 ## Credits
 
