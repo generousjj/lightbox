@@ -169,3 +169,8 @@ details.fine[open] summary{color:var(--ink)}
 .ex .credit{font-size:13px;color:var(--muted);margin:2px 0 0}
 .credit a,#credits a{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:2px}
 .credit a:hover,#credits a:hover{text-decoration-color:currentColor}
+
+.attribution{max-width:none!important;margin:28px 0 0;padding-top:18px;border-top:1px solid var(--line);text-align:center}
+.attribution-link{color:var(--muted);font-size:13.5px;text-decoration:none;letter-spacing:.01em}
+.attribution-link strong{color:var(--ink);font-weight:700}
+.attribution-link:hover strong{text-decoration:underline;text-underline-offset:3px}
