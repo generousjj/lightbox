@@ -859,13 +859,21 @@ function floorLine(d,w,h){
   // Keep only plausible floor contacts: walk out from the lowest point while segments stay shallow. A box keeps its long
   // bottom edges (V shape); a round underside stops after a few short, steepening segments, and the floor continues as a
   // near-straight line fitted to that contact patch instead of curving up the object's sides.
-  const SMAX=0.6,lo=hull.reduce((m,p,i)=>p[1]>hull[m][1]?i:m,0),wObj=Math.max(1,x1-x0);
-  const walk=dir=>{const chain=[hull[lo]];for(let i=lo+dir;i>=0&&i<hull.length;i+=dir){const a=chain[chain.length-1],b=hull[i],sl=(b[1]-a[1])/Math.max(1,Math.abs(b[0]-a[0]));
-      if(Math.abs(sl)>SMAX)break;chain.push(b);}
-    const last=chain.length>1?[chain[chain.length-2],chain[chain.length-1]]:null,longEdge=last&&Math.abs(last[1][0]-last[0][0])>0.15*wObj;
-    let slope;if(longEdge)slope=(last[1][1]-last[0][1])/Math.max(1,Math.abs(last[1][0]-last[0][0]));
-    else{const e=chain[chain.length-1],dx=Math.abs(e[0]-hull[lo][0]);slope=dx>2?Math.max(-0.25,Math.min(0.25,(e[1]-hull[lo][1])/dx)):0;}
-    return{chain,slope};};
+  // Group hull points into straight runs. A long straight run is a contact edge (a box's bottom edge, at any perspective
+  // slope up to steep); short, bending segments mean a round underside, followed only while still shallow. Beyond the
+  // accepted contacts the floor continues along the last real edge, or nearly flat for round objects.
+  // From the lowest point, each side gets at most one contact edge: the longest chord along which the bottom contour
+  // stays straight (every contour point within a small tolerance of it). A box's bottom edge passes at any perspective
+  // slope up to steep; a round underside bends away quickly, so it only yields a short, shallow chord and the floor
+  // continues nearly flat instead of climbing the object's sides.
+  const lo=hull.reduce((m,p,i)=>p[1]>hull[m][1]?i:m,0),wObj=Math.max(1,x1-x0),EDGE=0.12*wObj,TOL=Math.max(1.5,0.006*wObj);
+  const straight=(a,b)=>{const dx=b[0]-a[0];if(!dx)return true;const s0=Math.min(a[0],b[0]),s1=Math.max(a[0],b[0]);
+    for(let x=s0;x<=s1;x++){if(yb[x]<0)continue;const yl=a[1]+(b[1]-a[1])*(x-a[0])/dx;if(Math.abs(yb[x]-yl)>TOL)return false;}return true;};
+  const walk=dir=>{const p0=hull[lo];let best=-1;
+    for(let i=lo+dir;i>=0&&i<hull.length;i+=dir){const q=hull[i],sl=Math.abs((q[1]-p0[1])/Math.max(1,Math.abs(q[0]-p0[0])));if(sl>1.2)break;if(straight(p0,q))best=i;else break;}
+    if(best>=0&&Math.abs(hull[best][0]-p0[0])>=EDGE){const q=hull[best];return{chain:[p0,q],slope:(q[1]-p0[1])/Math.max(1,Math.abs(q[0]-p0[0]))};}
+    const chain=[p0];for(let i=lo+dir;i>=0&&i<hull.length;i+=dir){const a=chain[chain.length-1],q=hull[i];if(Math.abs((q[1]-a[1])/Math.max(1,Math.abs(q[0]-a[0])))>0.6)break;chain.push(q);}
+    const e=chain[chain.length-1],dx=Math.abs(e[0]-p0[0]);return{chain,slope:dx>2?Math.max(-0.25,Math.min(0.25,(e[1]-p0[1])/dx)):0};};
   const Lw=walk(-1),Rw=walk(1),pl=Lw.chain.slice().reverse().concat(Rw.chain.slice(1));
   const yf=new Float32Array(w);let k=0;
   for(let x=0;x<w;x++){
