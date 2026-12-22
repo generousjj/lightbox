@@ -1539,7 +1539,9 @@ async function loadExamples(){
 let EXAMPLES=[];
 const link=(href,text)=>{const a=document.createElement('a');a.href=href;a.textContent=text;a.rel='noopener';a.target='_blank';return a;};
 function creditInto(el,e){el.append('“');el.append(link(e.source,e.origTitle||e.title));el.append('” by ');el.append(link(e.authorUrl,e.author));el.append(', ');el.append(link(e.licenseUrl,e.license));}
-function openExample(i){const ex=EXAMPLES[i];const at=st.items.findIndex(it=>it.ref===ex.ref);
+function openExample(i){const ex=EXAMPLES[i];
+  if(ex.preview){const size=st.stage.size;st.stage=Object.assign({},STAGE_DEF,ex.preview,{size});saveStage();syncControls();if(st.view==='box')render();}
+  const at=st.items.findIndex(it=>it.ref===ex.ref);
   if(at>=0)select(at);else{const n=addItem(ex.title,ex.ref,Object.assign({},DEF,ex.set));renderStrip();select(n);}
   window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
 async function buildExamples(){

@@ -13,9 +13,27 @@
     },
     "preview": {
       "backdrop": "black",
-      "glow": 40,
-      "reflMode": "glossy",
-      "refl": 55
+      "grad": false,
+      "glow": 35,
+      "reflMode": "water",
+      "refl": 100,
+      "pad": 19,
+      "frame": "fit",
+      "light": "custom",
+      "lRound": 35,
+      "lAz": 65.79074716347657,
+      "lEl": 0,
+      "lStr": 36,
+      "lSoft": 70,
+      "lSpec": 10,
+      "lRim": 0,
+      "lWarm": 0,
+      "lDepth": 35,
+      "wSize": 74,
+      "wAmp": 100,
+      "wSpread": 50,
+      "wChop": 68,
+      "wColor": "dark"
     }
   },
   {
