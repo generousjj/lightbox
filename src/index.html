@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Virtual Lightbox</title>
+<!--HEAD-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Virtual lightbox</h1>
+      <p class="lede">Turn photos of objects into clean black or white lightbox shots. A small trained network finds the object and the edges are snapped to your original pixels. Nothing is generated, and your photos never leave this device.</p>
+    </div>
+    <nav class="toplinks" id="toplinks" aria-label="Project links"></nav>
+  </header>
+
+  <main class="app">
+    <section class="stagewrap" aria-label="Preview">
+      <div class="viewbar">
+        <div role="tablist" aria-label="Preview mode" class="tabs">
+          <button class="tab" role="tab" data-view="box" aria-selected="true">Lightbox</button>
+          <button class="tab" role="tab" data-view="photo" aria-selected="false">Photo</button>
+          <button class="tab" role="tab" data-view="mask" aria-selected="false">Mask</button>
+        </div>
+        <span class="status" id="status" aria-live="polite"></span>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="view" role="img" aria-label="Preview"></canvas>
+        <div class="crop" id="crop" hidden><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div>
+        <div class="empty" id="empty">
+          <p class="big">Drop photos of your objects</p>
+          <label class="btn primary">Choose photos<input type="file" id="fileEmpty" accept="image/*" multiple hidden></label>
+          <p class="small">or start with an example</p>
+          <div class="tries" id="tries"></div>
+          <p class="small">You can also paste an image. Everything runs on your device.</p>
+        </div>
+        <div class="drop">Drop to add photos</div>
+      </div>
+      <div class="strip" id="strip" hidden aria-label="Photos"></div>
+      <p class="stagehint" id="hint"></p>
+    </section>
+
+    <aside class="panel" aria-label="Controls">
+      <section class="group">
+        <h2>Cutout</h2>
+        <p class="note">Paint over anything the cutout got wrong.</p>
+        <div class="seg three" id="tools" aria-label="Brush">
+          <button class="keep" data-t="keep" aria-pressed="false" title="Keep (K)">Keep</button>
+          <button class="remove" data-t="remove" aria-pressed="false" title="Remove (X)">Remove</button>
+          <button data-t="erase" aria-pressed="false" title="Erase marks (E)">Erase</button>
+        </div>
+        <label class="slider"><span class="lab">Brush size <output id="o-brush"></output></span>
+          <input type="range" id="brush" min="4" max="80" step="1" value="22"></label>
+        <div class="row gap"><button class="btn small" id="undoMark" disabled title="Undo (Ctrl/⌘ Z)">Undo</button><button class="btn small" id="clearMarks">Clear marks</button></div>
+        <label class="check"><input type="checkbox" id="glass"> Include glass and clear parts</label>
+        <label class="slider" id="glassRow"><span class="lab">Glass visibility <output id="o-glassAmt"></output></span>
+          <input type="range" id="glassAmt" min="0" max="100" step="1"></label>
+        <details class="adv">
+          <summary>Advanced cutout</summary>
+          <div class="seg" role="radiogroup" id="method" aria-label="Cutout method">
+            <button role="radio" data-m="model" class="span2">Trained model (any photo)</button>
+            <button role="radio" data-m="auto">Learn from photo</button>
+            <button role="radio" data-m="dark">Dark backdrop</button>
+            <button role="radio" data-m="key">Colored backdrop</button>
+            <button role="radio" data-m="plate">Empty-scene photo</button>
+          </div>
+          <p class="note" id="mhelp"></p>
+          <div id="plateRow" hidden><div class="row gap">
+            <label class="btn small">Add empty-scene photo<input type="file" id="plateFile" accept="image/*" hidden></label>
+            <span id="plateName" class="muted"></span></div></div>
+          <label class="slider"><span class="lab">Cutoff <output id="o-sens"></output></span>
+            <input type="range" id="sens" min="-50" max="50" step="1">
+            <span class="ends"><span>Keep more</span><span>Keep less</span></span></label>
+          <label class="slider" id="shadowRow"><span class="lab">Ignore shadows <output id="o-shadow"></output></span>
+            <input type="range" id="shadow" min="0" max="100" step="1"></label>
+          <label class="check" id="despillRow"><input type="checkbox" id="despill"> Remove backdrop color from edges</label>
+          <label class="slider"><span class="lab">Snap to edges <output id="o-snap"></output></span>
+            <input type="range" id="snap" min="0" max="14" step="1"></label>
+          <label class="slider"><span class="lab">Shrink <output id="o-shrink"></output></span>
+            <input type="range" id="shrink" min="0" max="6" step="1"></label>
+          <label class="slider"><span class="lab">Soften <output id="o-feather"></output></span>
+            <input type="range" id="feather" min="0" max="6" step="1"></label>
+          <label class="check"><input type="checkbox" id="fill"> Fill holes inside the object</label>
+          <label class="check"><input type="checkbox" id="stray"> Remove stray bits</label>
+          <label class="check"><input type="checkbox" id="clean"> Clean background color from edges</label>
+        </details>
+      </section>
+
+      <section class="group">
+        <h2>Look</h2>
+        <div class="seg" id="backdrop" role="radiogroup" aria-label="Lightbox color">
+          <button role="radio" data-b="black">Black</button>
+          <button role="radio" data-b="white">White</button>
+        </div>
+        <label class="check"><input type="checkbox" id="grad"> Soft light falloff</label>
+        <label class="slider"><span class="lab"><span id="floorLab">Floor glow</span> <output id="o-glow"></output></span>
+          <input type="range" id="glow" min="0" max="100" step="1"></label>
+        <label class="sel">Reflection<select id="reflMode">
+          <option value="none">None</option><option value="glossy">Glossy floor</option><option value="mirror">Mirror</option><option value="water">Water</option>
+        </select></label>
+        <label class="slider" id="reflRow"><span class="lab">Reflection strength <output id="o-refl"></output></span>
+          <input type="range" id="refl" min="0" max="100" step="1"></label>
+      </section>
+
+      <section class="group">
+        <h2>Frame</h2>
+        <div class="two">
+          <label>Shape<select id="frame">
+            <option value="fit">Fit object</option><option value="1:1">Square 1:1</option>
+            <option value="4:5">Portrait 4:5</option><option value="3:2">Landscape 3:2</option><option value="16:9">Wide 16:9</option>
+          </select></label>
+          <label>Size<select id="size">
+            <option value="native">Full detail</option><option value="2000">2000 px</option><option value="1080">1080 px</option>
+          </select></label>
+        </div>
+        <label class="slider"><span class="lab">Margin <output id="o-pad"></output></span>
+          <input type="range" id="pad" min="2" max="45" step="1"></label>
+        <div class="row gap"><button class="btn small" id="cropBtn" title="Crop (C)">Crop</button><button class="btn small" id="cropReset" disabled>Reset crop</button></div>
+      </section>
+
+      <section class="group">
+        <h2>Save</h2>
+        <div class="row gap"><button class="btn primary" id="save" disabled>Save PNG</button><button class="btn" id="saveAll" hidden>Save all as ZIP</button></div>
+        <p class="note" id="saveNote">The look and frame apply to every photo; marks and crops are per photo.</p>
+        <div class="fallback" id="fallback" hidden>
+          <img id="fbimg" alt="Exported lightbox image">
+          <p class="note">Right-click or press and hold the image to save it.</p>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <section class="examples" aria-labelledby="exh">
+    <h2 id="exh">Examples</h2>
+    <p>Real photos, cut out with default settings by the code on this page. Select one to open it.</p>
+    <div class="ex-grid" id="ex"></div>
+  </section>
+
+  <footer>
+    <p><strong>How it works.</strong> The default cutout runs U²-Net-p, a 1.1-million-parameter salient-object segmentation network (Qin et al., 2020, Apache 2.0), on your GPU through WebGL, or on the CPU if no GPU is available. It labels which pixels belong to the main object; it can’t create image content. A color-guided filter snaps that mask to edges in your photo, and edge pixels take their color from nearby object pixels. Glass mode estimates the backdrop behind the object and keeps only what differs from it. Shadows, glow and reflections are built from the object’s own floor line.</p>
+    <p><strong>Shortcuts.</strong> K keep, X remove, E erase, [ and ] brush size, Ctrl/⌘ Z undo, C crop, 1 2 3 switch views, ← → switch photos, Esc to stop.</p>
+    <p id="credits">Example photos: coffee cup by Rachel Michetti (CC0), Falcon 9 by SpaceX (public domain), acrylic gearbox by Jude St. John.</p>
+  </footer>
+</div>
+<!--DATA-->
+<script src="js/core.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+[
+  {
+    "title": "Coffee cup",
+    "credit": "Photo: Rachel Michetti, CC0",
+    "file": "coffee.jpg",
+    "set": {
+      "method": "model"
+    }
+  },
+  {
+    "title": "Falcon 9 on the pad",
+    "credit": "Photo: SpaceX, public domain",
+    "file": "rocket.jpg",
+    "set": {
+      "method": "model"
+    }
+  },
+  {
+    "title": "Acrylic gearbox",
+    "credit": "Photo: Jude St. John",
+    "file": "gearbox.jpg",
+    "set": {
+      "method": "model",
+      "glass": true
+    }
+  }
+]

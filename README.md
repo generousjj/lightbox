@@ -1,0 +1,80 @@
+# Virtual Lightbox
+
+Turn photos of objects into clean black or white lightbox shots, in your browser.
+
+**[lightbox.judestjohn.com](https://lightbox.judestjohn.com)**
+
+![An acrylic gearbox photographed on a dark table (left) and the same photo as a black lightbox shot made by this tool (right)](social.png)
+
+A small trained segmentation network finds the object, a color-guided filter snaps the outline to your original pixels, and the object is placed on a lightbox with a floor shadow or glow and optional reflections. Nothing is generated or painted in: every pixel of the object comes from your camera. Photos never leave your device; there is no server.
+
+## Features
+
+- **Any photo.** U²-Net-p runs on your GPU through WebGL (about a second), or on the CPU if no GPU is available.
+- **Fix by painting.** Keep and Remove brushes, undo, and keyboard shortcuts.
+- **Glass and clear parts.** Estimates the backdrop behind the object and keeps only what differs from it, so acrylic and glass read correctly on black or white.
+- **Lightbox looks.** Black or white, soft light falloff, a floor shadow or glow that follows the object's contact line, and glossy, mirror or water reflections mirrored about each part's own floor line.
+- **Frame and crop.** Fit, 1:1, 4:5, 3:2 or 16:9, margin, and a draggable crop per photo.
+- **Batches.** Open several photos, give them one consistent look, and save them all as a ZIP of PNGs.
+- **Classic methods too.** Dark backdrop, colored backdrop (chroma key), empty-scene difference matte, and a GrabCut-style color model, under Advanced.
+
+Shortcuts: K keep, X remove, E erase, `[` `]` brush size, Ctrl/⌘ Z undo, C crop, 1 2 3 views, ← → photos, Esc to stop.
+
+## How it works
+
+| Stage | What happens |
+|---|---|
+| Segmentation | U²-Net-p (1.1 M parameters) predicts which pixels belong to the main object. A small custom inference engine (`src/js/engine.js`) runs the network as WebGL shaders, with a plain JavaScript fallback. |
+| Edges | A color-guided filter aligns the mask with edges in the photo; edge pixels take their color from nearby object pixels so the old background doesn't fringe the outline. |
+| Glass | Inside the object's convex outline, the backdrop is interpolated row by row from either side and each pixel is unmixed from it, with a threshold set from the photo's measured noise. |
+| Floor | The lower convex envelope of the object's bottom contour approximates where it touches the ground. Shadows, glow and reflections are built from that line. |
+
+## Develop
+
+No dependencies are needed to build or run the app.
+
+```sh
+python3 tools/build.py                 # writes docs/ (website) and dist/lightbox.html (single file)
+python3 -m http.server -d docs 8000    # open http://localhost:8000
+```
+
+Edit files in `src/`, then rebuild. `docs/` is generated; don't edit it by hand.
+
+```
+src/            index.html, styles.css, js/core.js (image processing), js/engine.js (network), js/app.js (interface)
+model/          u2netp.graph.json + u2netp.f16.bin (see model/README.md)
+examples/       example photos and examples.json
+tools/          build.py, export_model.py, make_reference.py
+tests/          engine.test.js
+docs/           built website served by GitHub Pages (includes CNAME)
+dist/           built single-file version that works offline
+site.json       domain, repository URL and page description used by the build
+```
+
+### Reproduce the model files and test the engine
+
+```sh
+pip install onnx onnxruntime numpy pillow
+python3 tools/export_model.py      # downloads u2netp.onnx and regenerates model/ (byte-identical to what's committed)
+python3 tools/make_reference.py    # ONNX Runtime output for an example photo
+node tests/engine.test.js          # compares the JavaScript engine with it
+```
+
+Expected: `PASS  mean |diff| 0.002…`. The small residual comes from storing weights as float16.
+
+## Publish on GitHub Pages
+
+1. Push this repository to GitHub.
+2. In **Settings → Pages**, choose **Deploy from a branch**, branch `main`, folder `/docs`.
+3. At the DNS provider for `judestjohn.com`, add a **CNAME** record: name `lightbox`, value `generousjj.github.io`.
+4. Back in **Settings → Pages**, confirm the custom domain `lightbox.judestjohn.com` (the build already writes `docs/CNAME`) and turn on **Enforce HTTPS** once the certificate is ready.
+5. Optional: put the repository URL in `site.json` under `repo` and rebuild to show a "Source on GitHub" link.
+
+## Credits
+
+- U²-Net: Xuebin Qin et al., *U²-Net: Going Deeper with Nested U-Structure for Salient Object Detection*, Pattern Recognition 2020. Apache-2.0. ONNX export via [rembg](https://github.com/danielgatis/rembg) (MIT).
+- Example photos: coffee cup by Rachel Michetti (CC0) and Falcon 9 by SpaceX (public domain), both from scikit-image's sample data; acrylic gearbox by Jude St. John.
+
+## License
+
+Apache-2.0. See `LICENSE` and `NOTICE`.

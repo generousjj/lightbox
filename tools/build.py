@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Build Virtual Lightbox.
+
+Outputs
+  docs/               Website for GitHub Pages (index.html + model/ + examples/ + CNAME)
+  dist/lightbox.html  Single self-contained file (model and examples embedded), works offline
+
+Usage: python3 tools/build.py
+Settings live in site.json (domain, repo URL, page description).
+"""
+import base64, json, os, re, shutil
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+P = lambda *a: os.path.join(ROOT, *a)
+read = lambda p: open(P(p), encoding='utf-8').read()
+
+cfg = json.load(open(P('site.json')))
+html = read('src/index.html')
+css = read('src/styles.css')
+js = [read('src/js/core.js'), read('src/js/engine.js'), read('src/js/app.js')]
+for code in js:
+    assert '</script' not in code.lower(), 'inline script would terminate early'
+
+def inline(page, head, data, runtime_cfg):
+    page = page.replace('<link rel="stylesheet" href="styles.css">', '<style>\n' + css + '\n</style>')
+    page = page.replace('<!--HEAD-->', head)
+    scripts = '<script>window.LIGHTBOX_CONFIG=' + json.dumps(runtime_cfg) + ';</script>\n' + data
+    page = page.replace('<!--DATA-->', scripts)
+    page = re.sub(r'<script src="js/core.js"></script>\s*<script src="js/engine.js"></script>\s*<script src="js/app.js"></script>',
+                  lambda m: '\n'.join('<script>\n' + c + '\n</script>' for c in js), page)
+    return page
+
+desc = cfg.get('description', '')
+favicon = "<link rel=\"icon\" href=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔦</text></svg>\">"
+runtime = {'repo': cfg.get('repo', ''), 'domain': cfg.get('domain', '')}
+
+# ---------- website ----------
+url = 'https://' + cfg['domain'] + '/' if cfg.get('domain') else ''
+site_head = '\n'.join([
+    f'<meta name="description" content="{desc}">',
+    '<meta property="og:title" content="Virtual Lightbox">',
+    f'<meta property="og:description" content="{desc}">',
+    f'<meta property="og:url" content="{url}">' if url else '',
+    f'<meta property="og:image" content="{url}social.png">' if url else '',
+    '<meta name="twitter:card" content="summary_large_image">',
+    favicon,
+])
+out = P('docs')
+for sub in ('model', 'examples'):
+    shutil.rmtree(os.path.join(out, sub), ignore_errors=True)
+os.makedirs(out, exist_ok=True)
+open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(inline(html, site_head, '', runtime))
+shutil.copytree(P('model'), os.path.join(out, 'model'), ignore=shutil.ignore_patterns('*.md', '*.onnx'))
+shutil.copytree(P('examples'), os.path.join(out, 'examples'))
+if os.path.exists(P('social.png')):
+    shutil.copy(P('social.png'), os.path.join(out, 'social.png'))
+if cfg.get('domain'):
+    open(os.path.join(out, 'CNAME'), 'w').write(cfg['domain'] + '\n')
+open(os.path.join(out, '.nojekyll'), 'w').write('')
+
+# ---------- single file ----------
+graph = read('model/u2netp.graph.json')
+weights = base64.b64encode(open(P('model/u2netp.f16.bin'), 'rb').read()).decode()
+examples = json.load(open(P('examples/examples.json')))
+for e in examples:
+    e['uri'] = 'data:image/jpeg;base64,' + base64.b64encode(open(P('examples', e['file']), 'rb').read()).decode()
+data = ('<script type="application/json" id="net-graph">' + graph + '</script>\n'
+        '<script type="text/plain" id="net-w">' + weights + '</script>\n'
+        '<script type="application/json" id="examples-data">' + json.dumps(examples).replace('</', '<\\/') + '</script>\n')
+single_head = '\n'.join([f'<meta name="claude:search" content="{cfg.get("search", desc)}">', favicon])
+os.makedirs(P('dist'), exist_ok=True)
+open(P('dist', 'lightbox.html'), 'w', encoding='utf-8').write(inline(html, single_head, data, runtime))
+
+for f in ('docs/index.html', 'dist/lightbox.html'):
+    print(f'{f}: {os.path.getsize(P(f)) / 1e6:.2f} MB')

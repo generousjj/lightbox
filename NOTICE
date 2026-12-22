@@ -1,0 +1,16 @@
+Virtual Lightbox
+Copyright 2026 Jude St. John
+
+This product includes the U^2-Net-p (u2netp) salient object detection model:
+  Xuebin Qin, Zichen Zhang, Chenyang Huang, Masood Dehghan, Osmar R. Zaiane, Martin Jagersand.
+  "U^2-Net: Going Deeper with Nested U-Structure for Salient Object Detection."
+  Pattern Recognition 106 (2020). https://github.com/xuebinqin/U-2-Net
+  Licensed under the Apache License, Version 2.0.
+The ONNX export of u2netp was obtained from the rembg project (MIT License,
+https://github.com/danielgatis/rembg) and converted to this repository's format
+by tools/export_model.py (constant-folded graph, float16 weights).
+
+Example photos (examples/):
+  coffee.jpg   Rachel Michetti, CC0, via scikit-image sample data
+  rocket.jpg   SpaceX, public domain, via scikit-image sample data
+  gearbox.jpg  Jude St. John
