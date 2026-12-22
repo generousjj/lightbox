@@ -2,7 +2,7 @@
 /* Pre-render each example's result image with the same pipeline the page uses (CPU engine at the browser's
    320 px model resolution), so the page can show results without running the model on load.
    Usage (from tools/): npm install && npm run render-examples   (then python3 build.py) */
-const fs = require('fs'), path = require('path'), crypto = require('node:crypto');
+const fs = require('fs'), path = require('path');
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const R = p => path.join(__dirname, '..', p);
 global.document = { createElement: () => createCanvas(1, 1) };
@@ -25,12 +25,7 @@ async function renderSocial(ex) {
   ctx.fillStyle='#141414';ctx.fillRect(0,body,c.width,c.height-body);
   ctx.fillStyle='#d0d0d0';ctx.font='16px sans-serif';ctx.textBaseline='middle';
   ctx.fillText(`Photo: “${ex.origTitle}” by ${ex.author}, ${ex.license}. Right: cut out and relit by Virtual Lightbox.`,16,body+(c.height-body)/2,c.width-32);
-  const png=c.toBuffer('image/png');
-  fs.writeFileSync(R('social.png'),png);
-  // Version the README image too, since GitHub may cache a stable raw URL.
-  const version=crypto.createHash('sha1').update(png).digest('hex').slice(0,10),readme=R('README.md');
-  const md=fs.readFileSync(readme,'utf8');
-  fs.writeFileSync(readme,md.replace(/\]\(docs\/social\.png(?:\?v=[a-f0-9]+)?\)/,`](docs/social.png?v=${version})`));
+  fs.writeFileSync(R('social.png'),c.toBuffer('image/png'));
   console.log('social.png  1200x630');
 }
 (async () => {

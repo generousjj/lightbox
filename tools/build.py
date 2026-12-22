@@ -48,10 +48,15 @@ runtime = {'repo': cfg.get('repo', ''), 'domain': cfg.get('domain', ''), 'basePa
 # ---------- website ----------
 url = 'https://' + cfg['domain'] + '/' if cfg.get('domain') else ''
 social_path = P('social.png')
+social_version = hashlib.sha1(open(social_path, 'rb').read()).hexdigest()[:10] if os.path.exists(social_path) else None
+social_filename = f'social-{social_version}.png' if social_version else None
 social_meta = []
-if url and os.path.exists(social_path):
+if url and social_version:
     social_url = cfg.get('ogImage') or url + 'social.png'
-    social_url += ('&' if '?' in social_url else '?') + 'v=' + hashlib.sha1(open(social_path, 'rb').read()).hexdigest()[:10]
+    if social_url == url + 'social.png':
+        social_url = url + social_filename
+    else:
+        social_url += ('&' if '?' in social_url else '?') + 'v=' + social_version
     social_alt = 'Green retro phone on its original white background and shown with a glossy reflection on a black lightbox floor'
     social_meta = [
         f'<meta property="og:image" content="{social_url}">',
@@ -77,8 +82,20 @@ os.makedirs(out, exist_ok=True)
 open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(inline(html, site_head, '', runtime))
 shutil.copytree(P('model'), os.path.join(out, 'model'), ignore=shutil.ignore_patterns('*.md', '*.onnx'))
 shutil.copytree(P('examples'), os.path.join(out, 'examples'))
-if os.path.exists(P('social.png')):
-    shutil.copy(P('social.png'), os.path.join(out, 'social.png'))
+if social_version:
+    shutil.copy(social_path, os.path.join(out, 'social.png'))
+    # GitHub strips query strings from relative README image URLs, so use
+    # a content-addressed filename for the README and social metadata.
+    for name in os.listdir(out):
+        if re.fullmatch(r'social-[a-f0-9]{10}\.png', name) and name != social_filename:
+            os.remove(os.path.join(out, name))
+    shutil.copy(social_path, os.path.join(out, social_filename))
+    readme_path = P('README.md')
+    if os.path.exists(readme_path):
+        old = read('README.md')
+        updated = re.sub(r'\]\((?:docs/)?social(?:-[a-f0-9]{10})?\.png(?:\?v=[a-f0-9]+)?\)', f'](docs/{social_filename})', old, count=1)
+        if updated != old:
+            open(readme_path, 'w', encoding='utf-8').write(updated)
 cname = os.path.join(out, 'CNAME')
 if cfg.get('domain') and cfg.get('githubPagesCname', True):
     open(cname, 'w').write(cfg['domain'] + '\n')
