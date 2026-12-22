@@ -38,7 +38,12 @@ from urllib.parse import quote
 fav_svg = read('src/assets/favicon.svg')
 favicon_site = '<link rel="icon" href="favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="apple-touch-icon.png">\n<meta name="theme-color" content="#000000">'
 favicon_inline = '<link rel="icon" href="data:image/svg+xml,' + quote(' '.join(fav_svg.split())) + '">'
-runtime = {'repo': cfg.get('repo', ''), 'domain': cfg.get('domain', ''), 'basePath': cfg.get('basePath', '')}
+import hashlib
+_h = hashlib.sha1()
+for _root in ('model', 'examples'):
+    for _f in sorted(os.listdir(P(_root))):
+        _h.update(_f.encode()); _h.update(open(P(_root, _f), 'rb').read())
+runtime = {'repo': cfg.get('repo', ''), 'domain': cfg.get('domain', ''), 'basePath': cfg.get('basePath', ''), 'v': _h.hexdigest()[:10]}
 
 # ---------- website ----------
 url = 'https://' + cfg['domain'] + '/' if cfg.get('domain') else ''

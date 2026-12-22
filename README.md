@@ -45,7 +45,7 @@ python3 tools/build.py                 # writes docs/ (website) and dist/lightbo
 python3 -m http.server -d docs 8000    # open http://localhost:8000
 ```
 
-Example result images are pre-rendered so the page doesn't run the model on load. After changing an example's settings in `examples/examples.json` (or the pipeline), re-render them with `npm install && npm run render-examples`, then rebuild.
+Example result images are pre-rendered so the page doesn't run the model on load. After changing an example's settings in `examples/examples.json` (or the pipeline), re-render them with `cd tools && npm install && npm run render-examples`, then rebuild. (The dev tooling lives in `tools/` so the repo root stays a plain static site for hosting.)
 
 Edit files in `src/`, then rebuild. `docs/` is generated; don't edit it by hand.
 

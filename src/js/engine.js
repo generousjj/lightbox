@@ -172,9 +172,9 @@ async function loadWeights(){
   const ge=document.getElementById('net-graph'),we=document.getElementById('net-w');
   if(ge&&we){const bin=atob(we.textContent.trim()),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
     return{g:JSON.parse(ge.textContent),W:f16toF32(new Uint16Array(u8.buffer))};}
-  const base=(window.LIGHTBOX_BASE||'')+'model/';
-  const[g,buf]=await Promise.all([fetch(base+'u2netp.graph.json').then(r=>{if(!r.ok)throw new Error('model graph '+r.status);return r.json();}),
-    fetch(base+'u2netp.f16.bin').then(r=>{if(!r.ok)throw new Error('model weights '+r.status);return r.arrayBuffer();})]);
+  const base=(window.LIGHTBOX_BASE||'')+'model/',v='?v='+((window.LIGHTBOX_CONFIG||{}).v||'');
+  const[g,buf]=await Promise.all([fetch(base+'u2netp.graph.json'+v).then(r=>{if(!r.ok)throw new Error('model graph '+r.status);return r.json();}),
+    fetch(base+'u2netp.f16.bin'+v).then(r=>{if(!r.ok)throw new Error('model weights '+r.status);return r.arrayBuffer();})]);
   return{g,W:f16toF32(new Uint16Array(buf))};
 }
 function scaledGraph(g,S){const c=JSON.parse(JSON.stringify(g)),k=S/320;c.nodes.forEach(n=>{if(n.op==='U'){n.h=Math.round(n.h*k);n.w=Math.round(n.w*k);}});return c;}

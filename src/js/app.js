@@ -365,8 +365,8 @@ $('#saveAll').addEventListener('click',async()=>{
 async function loadExamples(){
   const el=document.getElementById('examples-data');
   if(el)return JSON.parse(el.textContent).map(e=>Object.assign(e,{ref:e.uri,resultRef:e.resultUri||null}));
-  try{const base=window.LIGHTBOX_BASE||'',r=await fetch(base+'examples/examples.json');
-    return(await r.json()).map(e=>Object.assign(e,{ref:base+'examples/'+e.file,resultRef:e.result?base+'examples/'+e.result:null}));}
+  try{const base=window.LIGHTBOX_BASE||'',v='?v='+(CFG.v||''),r=await fetch(base+'examples/examples.json'+v);
+    return(await r.json()).map(e=>Object.assign(e,{ref:base+'examples/'+e.file+v,resultRef:e.result?base+'examples/'+e.result+v:null}));}
   catch(e){return[];}
 }
 let EXAMPLES=[];

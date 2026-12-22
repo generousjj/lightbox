@@ -395,7 +395,7 @@ details.fine[open] summary{color:var(--ink)}
     <p class="attribution"><a href="https://judestjohn.com" target="_blank" rel="noopener" class="attribution-link">a project by <strong>jude st john</strong></a></p>
   </footer>
 </div>
-<script>window.LIGHTBOX_CONFIG={"repo": "https://github.com/generousjj/lightbox", "domain": "lightbox.judestjohn.com", "basePath": "/lightbox"};(function(){var b=window.LIGHTBOX_CONFIG.basePath||"";window.LIGHTBOX_BASE=(b&&location.pathname.indexOf(b)===0)?b+"/":"/";})();</script>
+<script>window.LIGHTBOX_CONFIG={"repo": "https://github.com/generousjj/lightbox", "domain": "lightbox.judestjohn.com", "basePath": "/lightbox", "v": "472aaaa6ee"};(function(){var b=window.LIGHTBOX_CONFIG.basePath||"";window.LIGHTBOX_BASE=(b&&location.pathname.indexOf(b)===0)?b+"/":"/";})();</script>
 
 <script>
 
@@ -1151,9 +1151,9 @@ async function loadWeights(){
   const ge=document.getElementById('net-graph'),we=document.getElementById('net-w');
   if(ge&&we){const bin=atob(we.textContent.trim()),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
     return{g:JSON.parse(ge.textContent),W:f16toF32(new Uint16Array(u8.buffer))};}
-  const base=(window.LIGHTBOX_BASE||'')+'model/';
-  const[g,buf]=await Promise.all([fetch(base+'u2netp.graph.json').then(r=>{if(!r.ok)throw new Error('model graph '+r.status);return r.json();}),
-    fetch(base+'u2netp.f16.bin').then(r=>{if(!r.ok)throw new Error('model weights '+r.status);return r.arrayBuffer();})]);
+  const base=(window.LIGHTBOX_BASE||'')+'model/',v='?v='+((window.LIGHTBOX_CONFIG||{}).v||'');
+  const[g,buf]=await Promise.all([fetch(base+'u2netp.graph.json'+v).then(r=>{if(!r.ok)throw new Error('model graph '+r.status);return r.json();}),
+    fetch(base+'u2netp.f16.bin'+v).then(r=>{if(!r.ok)throw new Error('model weights '+r.status);return r.arrayBuffer();})]);
   return{g,W:f16toF32(new Uint16Array(buf))};
 }
 function scaledGraph(g,S){const c=JSON.parse(JSON.stringify(g)),k=S/320;c.nodes.forEach(n=>{if(n.op==='U'){n.h=Math.round(n.h*k);n.w=Math.round(n.w*k);}});return c;}
@@ -1547,8 +1547,8 @@ $('#saveAll').addEventListener('click',async()=>{
 async function loadExamples(){
   const el=document.getElementById('examples-data');
   if(el)return JSON.parse(el.textContent).map(e=>Object.assign(e,{ref:e.uri,resultRef:e.resultUri||null}));
-  try{const base=window.LIGHTBOX_BASE||'',r=await fetch(base+'examples/examples.json');
-    return(await r.json()).map(e=>Object.assign(e,{ref:base+'examples/'+e.file,resultRef:e.result?base+'examples/'+e.result:null}));}
+  try{const base=window.LIGHTBOX_BASE||'',v='?v='+(CFG.v||''),r=await fetch(base+'examples/examples.json'+v);
+    return(await r.json()).map(e=>Object.assign(e,{ref:base+'examples/'+e.file+v,resultRef:e.result?base+'examples/'+e.result+v:null}));}
   catch(e){return[];}
 }
 let EXAMPLES=[];

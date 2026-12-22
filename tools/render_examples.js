@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Pre-render each example's result image with the same pipeline the page uses (CPU engine at the browser's
    320 px model resolution), so the page can show results without running the model on load.
-   Usage: npm install && npm run render-examples   (then python3 tools/build.py) */
+   Usage (from tools/): npm install && npm run render-examples   (then python3 build.py) */
 const fs = require('fs'), path = require('path');
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const R = p => path.join(__dirname, '..', p);

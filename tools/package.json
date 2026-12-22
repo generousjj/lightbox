@@ -1,0 +1,14 @@
+{
+  "name": "virtual-lightbox",
+  "private": true,
+  "description": "Dev tooling for Virtual Lightbox (the app itself has no dependencies). Run from tools/: npm install && npm run render-examples",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "python3 build.py",
+    "render-examples": "node render_examples.js",
+    "test": "node ../tests/engine.test.js"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^0.1.65"
+  }
+}

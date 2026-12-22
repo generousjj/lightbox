@@ -3,3 +3,4 @@ __pycache__/
 *.onnx
 tests/fixtures/*.bin
 .DS_Store
+tools/node_modules/
