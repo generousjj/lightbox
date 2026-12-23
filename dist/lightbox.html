@@ -236,6 +236,14 @@ details.fine[open] summary{color:var(--ink)}
 }
 @media (max-width:520px){.topbar h1{display:none}.topactions .status{max-width:38vw;font-size:12px}}
 
+.colorrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.swatches button{all:unset;cursor:pointer;width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.swatches button[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:2px}
+.swatches button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.picker{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:550}
+.picker input{width:40px;height:30px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+
 </style>
 </head>
 <body>
@@ -335,9 +343,21 @@ details.fine[open] summary{color:var(--ink)}
         </details>
       </section>
       <section class="tool" id="tool-backdrop" data-tool="backdrop" role="tabpanel" aria-labelledby="tab-backdrop" hidden>
-        <div class="seg" id="backdrop" role="radiogroup" aria-label="Lightbox color">
+        <div class="seg three" id="backdrop" role="radiogroup" aria-label="Lightbox color">
           <button role="radio" data-b="black">Black</button>
           <button role="radio" data-b="white">White</button>
+          <button role="radio" data-b="custom">Color</button>
+        </div>
+        <div class="colorrow" id="colorRow" hidden>
+          <div class="swatches" id="swatches" role="group" aria-label="Backdrop colors">
+            <button data-c="#e8e2d6" style="background:#e8e2d6" aria-label="Paper"></button>
+            <button data-c="#d7dfe6" style="background:#d7dfe6" aria-label="Mist blue"></button>
+            <button data-c="#e9cfc7" style="background:#e9cfc7" aria-label="Blush"></button>
+            <button data-c="#cdd5c2" style="background:#cdd5c2" aria-label="Sage"></button>
+            <button data-c="#22344a" style="background:#22344a" aria-label="Navy"></button>
+            <button data-c="#2b2b2b" style="background:#2b2b2b" aria-label="Charcoal"></button>
+          </div>
+          <label class="picker">Custom<input type="color" id="bgColor" value="#e8e2d6"></label>
         </div>
         <label class="check"><input type="checkbox" id="grad"> Soft light falloff</label>
         <label class="slider"><span class="lab"><span id="floorLab">Floor glow</span> <output id="o-glow"></output></span>
@@ -1056,7 +1076,19 @@ function floorLine(d,w,h,mode){
   return{yb,yf,x0,x1};
 }
 function blur3(a,W,H,r){return boxBlur(boxBlur(boxBlur(a,W,H,r),W,H,r),W,H,r);}
-function floorLight(fl,ow,oh,white,amt,shift){shift=shift||0;
+/* Backdrop color: black, white, or any custom color. Light backdrops get a tinted floor shadow, dark ones a glow. */
+function backdropInfo(stage){
+  const hex=stage.backdrop==='white'?'#ffffff':stage.backdrop==='custom'?(/^#[0-9a-f]{6}$/i.test(stage.bgColor||'')?stage.bgColor:'#e8e2d6'):'#000000';
+  const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),lum=0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2],light=lum>140;
+  const mix=(t,c)=>rgb.map((v,k)=>Math.round(v+(c[k]-v)*t)),css=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
+  let stops;
+  if(stage.backdrop==='white')stops=['#ffffff','#f4f4f4','#dedede'];
+  else if(stage.backdrop!=='custom')stops=['#262626','#0c0c0c','#000'];
+  else stops=light?[css(mix(0.35,[255,255,255])),hex,css(mix(0.14,[0,0,0]))]:[css(mix(0.18,[255,255,255])),hex,css(mix(0.35,[0,0,0]))];
+  const floorCol=light?mix(0.75,[0,0,0]):mix(0.65,[255,255,255]);
+  return{hex,rgb,light,stops,floorCol};
+}
+function floorLight(fl,ow,oh,white,amt,shift,fcol){shift=shift||0;
   const gs=Math.min(1,420/Math.max(ow,oh)),px=0.18*ow,gw=Math.max(4,Math.round((ow+2*px)*gs)),gh=Math.max(4,Math.round(oh*1.35*gs));
   const C=new Float32Array(gw*gh),A=new Float32Array(gw*gh);
   for(let x=fl.x0;x<=fl.x1;x++){if(fl.yb[x]<0)continue;const e=fl.yf[x]-fl.yb[x],gx=Math.round((x+px)*gs),gy=Math.round(fl.yf[x]*gs);
@@ -1064,8 +1096,8 @@ function floorLight(fl,ow,oh,white,amt,shift){shift=shift||0;
     if(c>C[i])C[i]=c;const ax=Math.round((x+px+shift)*gs);if(ax>=0&&ax<gw){const k=gy*gw+ax;if(am>A[k])A[k]=am;}}
   const Cb=blur3(C,gw,gh,Math.max(1,Math.round(0.01*ow*gs))),Ab=blur3(A,gw,gh,Math.max(2,Math.round(0.055*ow*gs)));
   let mc=1e-9,ma=1e-9;for(let i=0;i<gw*gh;i++){if(Cb[i]>mc)mc=Cb[i];if(Ab[i]>ma)ma=Ab[i];}
-  const c=mk(gw,gh),x=c.getContext('2d'),id=x.createImageData(gw,gh),col=white?0:255;
-  for(let i=0;i<gw*gh;i++){const v=Math.min(1,0.8*Cb[i]/mc+0.5*Ab[i]/ma)*amt;id.data[4*i]=id.data[4*i+1]=id.data[4*i+2]=col;id.data[4*i+3]=Math.round(v*255);}
+  const c=mk(gw,gh),x=c.getContext('2d'),id=x.createImageData(gw,gh),col=fcol||(white?[0,0,0]:[255,255,255]);
+  for(let i=0;i<gw*gh;i++){const v=Math.min(1,0.8*Cb[i]/mc+0.5*Ab[i]/ma)*amt;id.data[4*i]=col[0];id.data[4*i+1]=col[1];id.data[4*i+2]=col[2];id.data[4*i+3]=Math.round(v*255);}
   x.putImageData(id,0,0);return{canvas:c,dx:-px,w:ow+2*px,h:oh*1.35};
 }
 /* Reflection about the floor line, per column: glossy (blur grows with distance), mirror, or water (ripples) */
@@ -1103,13 +1135,13 @@ function composite(obj,stage,target){
   const s=target?target/Math.max(cw,ch):1;
   const out=mk(Math.max(1,Math.round(cw*s)),Math.max(1,Math.round(ch*s))),ctx=out.getContext('2d');
   const ow=Math.max(1,Math.round(w*s)),oh=Math.max(1,Math.round(h*s)),ox=Math.round((out.width-ow)/2),oy=Math.round((out.height-contentH*s)/2),cx=out.width/2;
-  const white=stage.backdrop==='white';
-  ctx.fillStyle=white?'#fff':'#000';ctx.fillRect(0,0,out.width,out.height);
+  const BD=backdropInfo(stage),white=BD.light;
+  ctx.fillStyle=BD.hex;ctx.fillRect(0,0,out.width,out.height);
   if(stage.grad){const gy=oy+oh*0.45,R=Math.max(out.width,out.height)*0.75;
     const g=ctx.createRadialGradient(cx,gy,0,cx,gy,R);
-    if(white){g.addColorStop(0,'#ffffff');g.addColorStop(0.55,'#f4f4f4');g.addColorStop(1,'#dedede');}
-    else{g.addColorStop(0,'#262626');g.addColorStop(0.5,'#0c0c0c');g.addColorStop(1,'#000');}
-    ctx.fillStyle=g;ctx.fillRect(0,0,out.width,out.height);}
+    g.addColorStop(0,BD.stops[0]);g.addColorStop(0.55,BD.stops[1]);g.addColorStop(1,BD.stops[2]);
+    ctx.fillStyle=g;ctx.fillRect(0,0,out.width,out.height);out._grad={cx,cy:gy,R,stops:BD.stops};}
+  out._bg=BD.hex;
   const so=mk(ow,oh),sx=so.getContext('2d');sx.imageSmoothingQuality='high';sx.drawImage(oc,x0,y0,w,h,0,0,ow,oh);
   const lit=stage.light&&stage.light!=='none';
   if(lit){const id=sx.getImageData(0,0,ow,oh),key=ow+'x'+oh;
@@ -1118,7 +1150,7 @@ function composite(obj,stage,target){
   if(stage.glow>0||reflOn){const od=sx.getImageData(0,0,ow,oh).data,fl=floorLine(od,ow,oh,stage.floorMode||'contour');
     if(fl){
       if(stage.glow>0){const lv=lit?lightVec(stage.lAz,stage.lEl):[0,0,1],shift=lit?-lv[0]*0.12*ow*(stage.lStr/100)*(1-lv[2]):0;
-        const L=floorLight(fl,ow,oh,white,(white?0.7:0.32)*stage.glow/100,shift);
+        const L=floorLight(fl,ow,oh,white,(white?0.7:0.32)*stage.glow/100,shift,stage.backdrop==='custom'?BD.floorCol:null);
         ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(L.canvas,ox+L.dx,oy,L.w,L.h);ctx.restore();}
       if(reflOn)ctx.drawImage(reflection(od,ow,oh,fl,stage.reflMode,(stage.reflMode==='water'?0.75:0.55)*stage.refl/100,Math.round(oh*Rr),white,stage),ox,oy);}}
   ctx.drawImage(so,ox,oy);
@@ -1126,7 +1158,7 @@ function composite(obj,stage,target){
 }
 
 const DEF={fine:false,smart:true,method:'model',sens:0,shadow:60,despill:true,snap:6,shrink:0,feather:1,fill:false,stray:true,clean:true,glass:false,glassAmt:60};
-const STAGE_DEF={backdrop:'black',grad:false,glow:35,floorMode:'contour',reflMode:'none',refl:50,pad:14,frame:'fit',size:'native',
+const STAGE_DEF={backdrop:'black',bgColor:'#e8e2d6',grad:false,glow:35,floorMode:'contour',reflMode:'none',refl:50,pad:14,frame:'fit',size:'native',
   light:'none',lRound:35,lAz:135,lEl:55,lStr:45,lSoft:70,lSpec:10,lRim:0,lWarm:0,lDepth:35,wSize:50,wAmp:50,wSpread:50,wChop:30,wColor:'clear'};
 
 /* Crop a canvas by a normalized rectangle {x,y,w,h} */
@@ -1411,8 +1443,9 @@ function syncControls(){
   $('#reflRow').hidden=!g.reflMode||g.reflMode==='none';$('#waterRow').hidden=g.reflMode!=='water';$('#wColor').value=g.wColor||'clear';
   $('#light').value=g.light||'none';$('#lightRow').hidden=!g.light||g.light==='none';
   for(const k of LKEYS.concat(WKEYS))$('#'+k).value=g[k];drawPad();
-  $('#floorLab').textContent=g.backdrop==='white'?'Floor shadow':'Floor glow';
-  stageEl.style.background=g.backdrop==='white'?'#fff':'#000';
+  const BD=backdropInfo(g);$('#floorLab').textContent=BD.light?'Floor shadow':'Floor glow';stageEl.style.background=g.grad?BD.stops[2]:BD.hex;
+  $('#colorRow').hidden=g.backdrop!=='custom';$('#bgColor').value=g.bgColor||'#e8e2d6';
+  $$('#swatches button').forEach(b=>b.setAttribute('aria-pressed',g.backdrop==='custom'&&b.dataset.c===(g.bgColor||'').toLowerCase()));
   $('#save').disabled=!it;$('#saveAll').hidden=st.items.length<2;$('#saveAll').textContent=TOUCH&&CAN_SHARE?`Save all ${st.items.length}`:`Save all ${st.items.length} as ZIP`;
   $('#cropReset').disabled=!(it&&it.crop);$('#cropBtn').textContent=st.cropMode?'Done cropping':'Crop';
   $('#cropBtn').setAttribute('aria-pressed',st.cropMode);
@@ -1431,6 +1464,8 @@ $$('#method button').forEach(b=>b.addEventListener('click',()=>{setCut('method',
 for(const k of['sens','shadow','snap','shrink','feather','glassAmt'])$('#'+k).addEventListener('input',e=>{setCut(k,+e.target.value);outputs();schedule(140);});
 for(const k of['despill','fill','stray','clean','glass','smart','fine'])$('#'+k).addEventListener('change',e=>{setCut(k,e.target.checked);syncControls();schedule();});
 $$('#backdrop button').forEach(b=>b.addEventListener('click',()=>{st.stage.backdrop=b.dataset.b;syncControls();stageChanged();}));
+$$('#swatches button').forEach(b=>b.addEventListener('click',()=>{st.stage.backdrop='custom';st.stage.bgColor=b.dataset.c;syncControls();stageChanged();}));
+$('#bgColor').addEventListener('input',e=>{st.stage.backdrop='custom';st.stage.bgColor=e.target.value.toLowerCase();syncControls();stageChanged();});
 for(const k of['glow','refl','pad'])$('#'+k).addEventListener('input',e=>{st.stage[k]=+e.target.value;outputs();stageChanged();});
 $('#grad').addEventListener('change',e=>{st.stage.grad=e.target.checked;stageChanged();});
 $('#reflMode').addEventListener('change',e=>{st.stage.reflMode=e.target.value;syncControls();stageChanged();});
@@ -1521,6 +1556,12 @@ function render(){
     const out=composite(st.obj,st.stage,null);st.base=out;
     const shown=!st.cropMode&&it.crop?cropCanvas(out,it.crop):out;
     view.width=shown.width;view.height=shown.height;vctx.drawImage(shown,0,0);
+    { /* letterbox bands: continue the backdrop (including its light falloff) behind the image, aligned to it */
+      const sr=stageEl.getBoundingClientRect(),vr=view.getBoundingClientRect(),k=vr.width/Math.max(1,shown.width),G=out._grad;
+      if(G&&vr.width){const offX=(!st.cropMode&&it.crop?it.crop.x*out.width:0),offY=(!st.cropMode&&it.crop?it.crop.y*out.height:0);
+        const x=vr.left-sr.left+(G.cx-offX)*k,y=vr.top-sr.top+(G.cy-offY)*k,R=G.R*k;
+        stageEl.style.background=`radial-gradient(circle ${R.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px, ${G.stops[0]} 0%, ${G.stops[1]} 55%, ${G.stops[2]} 100%)`;}
+      else stageEl.style.background=out._bg;}
     view.setAttribute('aria-label','Lightbox preview of '+it.name);
   }else if(st.view==='depth'){
     const dc=depthCanvas(st.obj,(st.stage.lRound??35)/100);view.width=dc.width;view.height=dc.height;vctx.fillStyle='#000';vctx.fillRect(0,0,dc.width,dc.height);vctx.drawImage(dc,0,0);
@@ -1801,7 +1842,7 @@ async function buildExamples(){
     btn.append(pair,h);card.append(btn,p);grid.append(card);btn.addEventListener('click',()=>openExample(i));return b;});
   EXAMPLES.forEach((ex,i)=>{if(!ex.resultRef)return;const look=Object.assign({},STAGE_DEF,ex.preview||{}),im=document.createElement('img');
     im.src=ex.resultRef;im.alt=`${ex.title} as a lightbox shot`;im.style.cssText='width:100%;height:100%;object-fit:contain';
-    cards[i].style.background=look.backdrop==='white'?'#fff':'#000';cards[i].append(im);});
+    cards[i].style.background=backdropInfo(look).hex;cards[i].append(im);});
   if(EXAMPLES.every(ex=>ex.resultRef))return;   // all pre-rendered: the model isn't needed until a photo is opened
   await wait(400);while(st.busy)await wait(200);
   const net=await getNet(makeGL);

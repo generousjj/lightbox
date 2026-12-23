@@ -107,9 +107,21 @@
         </details>
       </section>
       <section class="tool" id="tool-backdrop" data-tool="backdrop" role="tabpanel" aria-labelledby="tab-backdrop" hidden>
-        <div class="seg" id="backdrop" role="radiogroup" aria-label="Lightbox color">
+        <div class="seg three" id="backdrop" role="radiogroup" aria-label="Lightbox color">
           <button role="radio" data-b="black">Black</button>
           <button role="radio" data-b="white">White</button>
+          <button role="radio" data-b="custom">Color</button>
+        </div>
+        <div class="colorrow" id="colorRow" hidden>
+          <div class="swatches" id="swatches" role="group" aria-label="Backdrop colors">
+            <button data-c="#e8e2d6" style="background:#e8e2d6" aria-label="Paper"></button>
+            <button data-c="#d7dfe6" style="background:#d7dfe6" aria-label="Mist blue"></button>
+            <button data-c="#e9cfc7" style="background:#e9cfc7" aria-label="Blush"></button>
+            <button data-c="#cdd5c2" style="background:#cdd5c2" aria-label="Sage"></button>
+            <button data-c="#22344a" style="background:#22344a" aria-label="Navy"></button>
+            <button data-c="#2b2b2b" style="background:#2b2b2b" aria-label="Charcoal"></button>
+          </div>
+          <label class="picker">Custom<input type="color" id="bgColor" value="#e8e2d6"></label>
         </div>
         <label class="check"><input type="checkbox" id="grad"> Soft light falloff</label>
         <label class="slider"><span class="lab"><span id="floorLab">Floor glow</span> <output id="o-glow"></output></span>

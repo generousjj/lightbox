@@ -223,3 +223,11 @@ details.fine[open] summary{color:var(--ink)}
   .tries button{width:72px;height:54px}
 }
 @media (max-width:520px){.topbar h1{display:none}.topactions .status{max-width:38vw;font-size:12px}}
+
+.colorrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.swatches button{all:unset;cursor:pointer;width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.swatches button[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:2px}
+.swatches button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.picker{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:550}
+.picker input{width:40px;height:30px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}

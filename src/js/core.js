@@ -598,7 +598,19 @@ function floorLine(d,w,h,mode){
   return{yb,yf,x0,x1};
 }
 function blur3(a,W,H,r){return boxBlur(boxBlur(boxBlur(a,W,H,r),W,H,r),W,H,r);}
-function floorLight(fl,ow,oh,white,amt,shift){shift=shift||0;
+/* Backdrop color: black, white, or any custom color. Light backdrops get a tinted floor shadow, dark ones a glow. */
+function backdropInfo(stage){
+  const hex=stage.backdrop==='white'?'#ffffff':stage.backdrop==='custom'?(/^#[0-9a-f]{6}$/i.test(stage.bgColor||'')?stage.bgColor:'#e8e2d6'):'#000000';
+  const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),lum=0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2],light=lum>140;
+  const mix=(t,c)=>rgb.map((v,k)=>Math.round(v+(c[k]-v)*t)),css=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
+  let stops;
+  if(stage.backdrop==='white')stops=['#ffffff','#f4f4f4','#dedede'];
+  else if(stage.backdrop!=='custom')stops=['#262626','#0c0c0c','#000'];
+  else stops=light?[css(mix(0.35,[255,255,255])),hex,css(mix(0.14,[0,0,0]))]:[css(mix(0.18,[255,255,255])),hex,css(mix(0.35,[0,0,0]))];
+  const floorCol=light?mix(0.75,[0,0,0]):mix(0.65,[255,255,255]);
+  return{hex,rgb,light,stops,floorCol};
+}
+function floorLight(fl,ow,oh,white,amt,shift,fcol){shift=shift||0;
   const gs=Math.min(1,420/Math.max(ow,oh)),px=0.18*ow,gw=Math.max(4,Math.round((ow+2*px)*gs)),gh=Math.max(4,Math.round(oh*1.35*gs));
   const C=new Float32Array(gw*gh),A=new Float32Array(gw*gh);
   for(let x=fl.x0;x<=fl.x1;x++){if(fl.yb[x]<0)continue;const e=fl.yf[x]-fl.yb[x],gx=Math.round((x+px)*gs),gy=Math.round(fl.yf[x]*gs);
@@ -606,8 +618,8 @@ function floorLight(fl,ow,oh,white,amt,shift){shift=shift||0;
     if(c>C[i])C[i]=c;const ax=Math.round((x+px+shift)*gs);if(ax>=0&&ax<gw){const k=gy*gw+ax;if(am>A[k])A[k]=am;}}
   const Cb=blur3(C,gw,gh,Math.max(1,Math.round(0.01*ow*gs))),Ab=blur3(A,gw,gh,Math.max(2,Math.round(0.055*ow*gs)));
   let mc=1e-9,ma=1e-9;for(let i=0;i<gw*gh;i++){if(Cb[i]>mc)mc=Cb[i];if(Ab[i]>ma)ma=Ab[i];}
-  const c=mk(gw,gh),x=c.getContext('2d'),id=x.createImageData(gw,gh),col=white?0:255;
-  for(let i=0;i<gw*gh;i++){const v=Math.min(1,0.8*Cb[i]/mc+0.5*Ab[i]/ma)*amt;id.data[4*i]=id.data[4*i+1]=id.data[4*i+2]=col;id.data[4*i+3]=Math.round(v*255);}
+  const c=mk(gw,gh),x=c.getContext('2d'),id=x.createImageData(gw,gh),col=fcol||(white?[0,0,0]:[255,255,255]);
+  for(let i=0;i<gw*gh;i++){const v=Math.min(1,0.8*Cb[i]/mc+0.5*Ab[i]/ma)*amt;id.data[4*i]=col[0];id.data[4*i+1]=col[1];id.data[4*i+2]=col[2];id.data[4*i+3]=Math.round(v*255);}
   x.putImageData(id,0,0);return{canvas:c,dx:-px,w:ow+2*px,h:oh*1.35};
 }
 /* Reflection about the floor line, per column: glossy (blur grows with distance), mirror, or water (ripples) */
@@ -645,13 +657,13 @@ function composite(obj,stage,target){
   const s=target?target/Math.max(cw,ch):1;
   const out=mk(Math.max(1,Math.round(cw*s)),Math.max(1,Math.round(ch*s))),ctx=out.getContext('2d');
   const ow=Math.max(1,Math.round(w*s)),oh=Math.max(1,Math.round(h*s)),ox=Math.round((out.width-ow)/2),oy=Math.round((out.height-contentH*s)/2),cx=out.width/2;
-  const white=stage.backdrop==='white';
-  ctx.fillStyle=white?'#fff':'#000';ctx.fillRect(0,0,out.width,out.height);
+  const BD=backdropInfo(stage),white=BD.light;
+  ctx.fillStyle=BD.hex;ctx.fillRect(0,0,out.width,out.height);
   if(stage.grad){const gy=oy+oh*0.45,R=Math.max(out.width,out.height)*0.75;
     const g=ctx.createRadialGradient(cx,gy,0,cx,gy,R);
-    if(white){g.addColorStop(0,'#ffffff');g.addColorStop(0.55,'#f4f4f4');g.addColorStop(1,'#dedede');}
-    else{g.addColorStop(0,'#262626');g.addColorStop(0.5,'#0c0c0c');g.addColorStop(1,'#000');}
-    ctx.fillStyle=g;ctx.fillRect(0,0,out.width,out.height);}
+    g.addColorStop(0,BD.stops[0]);g.addColorStop(0.55,BD.stops[1]);g.addColorStop(1,BD.stops[2]);
+    ctx.fillStyle=g;ctx.fillRect(0,0,out.width,out.height);out._grad={cx,cy:gy,R,stops:BD.stops};}
+  out._bg=BD.hex;
   const so=mk(ow,oh),sx=so.getContext('2d');sx.imageSmoothingQuality='high';sx.drawImage(oc,x0,y0,w,h,0,0,ow,oh);
   const lit=stage.light&&stage.light!=='none';
   if(lit){const id=sx.getImageData(0,0,ow,oh),key=ow+'x'+oh;
@@ -660,7 +672,7 @@ function composite(obj,stage,target){
   if(stage.glow>0||reflOn){const od=sx.getImageData(0,0,ow,oh).data,fl=floorLine(od,ow,oh,stage.floorMode||'contour');
     if(fl){
       if(stage.glow>0){const lv=lit?lightVec(stage.lAz,stage.lEl):[0,0,1],shift=lit?-lv[0]*0.12*ow*(stage.lStr/100)*(1-lv[2]):0;
-        const L=floorLight(fl,ow,oh,white,(white?0.7:0.32)*stage.glow/100,shift);
+        const L=floorLight(fl,ow,oh,white,(white?0.7:0.32)*stage.glow/100,shift,stage.backdrop==='custom'?BD.floorCol:null);
         ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(L.canvas,ox+L.dx,oy,L.w,L.h);ctx.restore();}
       if(reflOn)ctx.drawImage(reflection(od,ow,oh,fl,stage.reflMode,(stage.reflMode==='water'?0.75:0.55)*stage.refl/100,Math.round(oh*Rr),white,stage),ox,oy);}}
   ctx.drawImage(so,ox,oy);
@@ -668,7 +680,7 @@ function composite(obj,stage,target){
 }
 
 const DEF={fine:false,smart:true,method:'model',sens:0,shadow:60,despill:true,snap:6,shrink:0,feather:1,fill:false,stray:true,clean:true,glass:false,glassAmt:60};
-const STAGE_DEF={backdrop:'black',grad:false,glow:35,floorMode:'contour',reflMode:'none',refl:50,pad:14,frame:'fit',size:'native',
+const STAGE_DEF={backdrop:'black',bgColor:'#e8e2d6',grad:false,glow:35,floorMode:'contour',reflMode:'none',refl:50,pad:14,frame:'fit',size:'native',
   light:'none',lRound:35,lAz:135,lEl:55,lStr:45,lSoft:70,lSpec:10,lRim:0,lWarm:0,lDepth:35,wSize:50,wAmp:50,wSpread:50,wChop:30,wColor:'clear'};
 
 /* Crop a canvas by a normalized rectangle {x,y,w,h} */

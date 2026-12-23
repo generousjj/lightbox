@@ -54,8 +54,9 @@ function syncControls(){
   $('#reflRow').hidden=!g.reflMode||g.reflMode==='none';$('#waterRow').hidden=g.reflMode!=='water';$('#wColor').value=g.wColor||'clear';
   $('#light').value=g.light||'none';$('#lightRow').hidden=!g.light||g.light==='none';
   for(const k of LKEYS.concat(WKEYS))$('#'+k).value=g[k];drawPad();
-  $('#floorLab').textContent=g.backdrop==='white'?'Floor shadow':'Floor glow';
-  stageEl.style.background=g.backdrop==='white'?'#fff':'#000';
+  const BD=backdropInfo(g);$('#floorLab').textContent=BD.light?'Floor shadow':'Floor glow';stageEl.style.background=g.grad?BD.stops[2]:BD.hex;
+  $('#colorRow').hidden=g.backdrop!=='custom';$('#bgColor').value=g.bgColor||'#e8e2d6';
+  $$('#swatches button').forEach(b=>b.setAttribute('aria-pressed',g.backdrop==='custom'&&b.dataset.c===(g.bgColor||'').toLowerCase()));
   $('#save').disabled=!it;$('#saveAll').hidden=st.items.length<2;$('#saveAll').textContent=TOUCH&&CAN_SHARE?`Save all ${st.items.length}`:`Save all ${st.items.length} as ZIP`;
   $('#cropReset').disabled=!(it&&it.crop);$('#cropBtn').textContent=st.cropMode?'Done cropping':'Crop';
   $('#cropBtn').setAttribute('aria-pressed',st.cropMode);
@@ -74,6 +75,8 @@ $$('#method button').forEach(b=>b.addEventListener('click',()=>{setCut('method',
 for(const k of['sens','shadow','snap','shrink','feather','glassAmt'])$('#'+k).addEventListener('input',e=>{setCut(k,+e.target.value);outputs();schedule(140);});
 for(const k of['despill','fill','stray','clean','glass','smart','fine'])$('#'+k).addEventListener('change',e=>{setCut(k,e.target.checked);syncControls();schedule();});
 $$('#backdrop button').forEach(b=>b.addEventListener('click',()=>{st.stage.backdrop=b.dataset.b;syncControls();stageChanged();}));
+$$('#swatches button').forEach(b=>b.addEventListener('click',()=>{st.stage.backdrop='custom';st.stage.bgColor=b.dataset.c;syncControls();stageChanged();}));
+$('#bgColor').addEventListener('input',e=>{st.stage.backdrop='custom';st.stage.bgColor=e.target.value.toLowerCase();syncControls();stageChanged();});
 for(const k of['glow','refl','pad'])$('#'+k).addEventListener('input',e=>{st.stage[k]=+e.target.value;outputs();stageChanged();});
 $('#grad').addEventListener('change',e=>{st.stage.grad=e.target.checked;stageChanged();});
 $('#reflMode').addEventListener('change',e=>{st.stage.reflMode=e.target.value;syncControls();stageChanged();});
@@ -164,6 +167,12 @@ function render(){
     const out=composite(st.obj,st.stage,null);st.base=out;
     const shown=!st.cropMode&&it.crop?cropCanvas(out,it.crop):out;
     view.width=shown.width;view.height=shown.height;vctx.drawImage(shown,0,0);
+    { /* letterbox bands: continue the backdrop (including its light falloff) behind the image, aligned to it */
+      const sr=stageEl.getBoundingClientRect(),vr=view.getBoundingClientRect(),k=vr.width/Math.max(1,shown.width),G=out._grad;
+      if(G&&vr.width){const offX=(!st.cropMode&&it.crop?it.crop.x*out.width:0),offY=(!st.cropMode&&it.crop?it.crop.y*out.height:0);
+        const x=vr.left-sr.left+(G.cx-offX)*k,y=vr.top-sr.top+(G.cy-offY)*k,R=G.R*k;
+        stageEl.style.background=`radial-gradient(circle ${R.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px, ${G.stops[0]} 0%, ${G.stops[1]} 55%, ${G.stops[2]} 100%)`;}
+      else stageEl.style.background=out._bg;}
     view.setAttribute('aria-label','Lightbox preview of '+it.name);
   }else if(st.view==='depth'){
     const dc=depthCanvas(st.obj,(st.stage.lRound??35)/100);view.width=dc.width;view.height=dc.height;vctx.fillStyle='#000';vctx.fillRect(0,0,dc.width,dc.height);vctx.drawImage(dc,0,0);
@@ -444,7 +453,7 @@ async function buildExamples(){
     btn.append(pair,h);card.append(btn,p);grid.append(card);btn.addEventListener('click',()=>openExample(i));return b;});
   EXAMPLES.forEach((ex,i)=>{if(!ex.resultRef)return;const look=Object.assign({},STAGE_DEF,ex.preview||{}),im=document.createElement('img');
     im.src=ex.resultRef;im.alt=`${ex.title} as a lightbox shot`;im.style.cssText='width:100%;height:100%;object-fit:contain';
-    cards[i].style.background=look.backdrop==='white'?'#fff':'#000';cards[i].append(im);});
+    cards[i].style.background=backdropInfo(look).hex;cards[i].append(im);});
   if(EXAMPLES.every(ex=>ex.resultRef))return;   // all pre-rendered: the model isn't needed until a photo is opened
   await wait(400);while(st.busy)await wait(200);
   const net=await getNet(makeGL);
