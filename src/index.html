@@ -107,11 +107,13 @@
         </details>
       </section>
       <section class="tool" id="tool-backdrop" data-tool="backdrop" role="tabpanel" aria-labelledby="tab-backdrop" hidden>
-        <div class="seg three" id="backdrop" role="radiogroup" aria-label="Lightbox color">
+        <div class="seg four" id="backdrop" role="radiogroup" aria-label="Background">
           <button role="radio" data-b="black">Black</button>
           <button role="radio" data-b="white">White</button>
           <button role="radio" data-b="custom">Color</button>
+          <button role="radio" data-b="transparent">Transparent</button>
         </div>
+        <p class="note" id="transpNote" hidden>Saves a PNG with a transparent background; shadows and reflections stay as soft, see-through pixels.</p>
         <div class="colorrow" id="colorRow" hidden>
           <div class="swatches" id="swatches" role="group" aria-label="Backdrop colors">
             <button data-c="#e8e2d6" style="background:#e8e2d6" aria-label="Paper"></button>

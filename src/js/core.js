@@ -636,6 +636,7 @@ function floorLine(d,w,h,mode){
 function blur3(a,W,H,r){return boxBlur(boxBlur(boxBlur(a,W,H,r),W,H,r),W,H,r);}
 /* Backdrop color: black, white, or any custom color. Light backdrops get a tinted floor shadow, dark ones a glow. */
 function backdropInfo(stage){
+  if(stage.backdrop==='transparent')return{hex:null,transparent:true,rgb:[255,255,255],light:true,stops:null,floorCol:[0,0,0]};   // PNG with alpha; shadows stay dark
   const hex=stage.backdrop==='white'?'#ffffff':stage.backdrop==='custom'?(/^#[0-9a-f]{6}$/i.test(stage.bgColor||'')?stage.bgColor:'#e8e2d6'):'#000000';
   const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),lum=0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2],light=lum>140;
   const mix=(t,c)=>rgb.map((v,k)=>Math.round(v+(c[k]-v)*t)),css=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
@@ -690,12 +691,12 @@ function composite(obj,stage,target){
   const out=mk(Math.max(1,Math.round(cw*s)),Math.max(1,Math.round(ch*s))),ctx=out.getContext('2d');
   const ow=Math.max(1,Math.round(w*s)),oh=Math.max(1,Math.round(h*s)),ox=Math.round((out.width-(w+extL+extR)*s)/2+extL*s),oy=Math.round((out.height-contentH*s)/2),cx=out.width/2;
   const BD=backdropInfo(stage),white=BD.light;
-  ctx.fillStyle=BD.hex;ctx.fillRect(0,0,out.width,out.height);
-  if(stage.grad){const gy=oy+oh*0.45,R=Math.max(out.width,out.height)*0.75;
+  if(!BD.transparent){ctx.fillStyle=BD.hex;ctx.fillRect(0,0,out.width,out.height);}
+  if(stage.grad&&!BD.transparent){const gy=oy+oh*0.45,R=Math.max(out.width,out.height)*0.75;
     const g=ctx.createRadialGradient(cx,gy,0,cx,gy,R);
     g.addColorStop(0,BD.stops[0]);g.addColorStop(0.55,BD.stops[1]);g.addColorStop(1,BD.stops[2]);
     ctx.fillStyle=g;ctx.fillRect(0,0,out.width,out.height);out._grad={cx,cy:gy,R,stops:BD.stops};}
-  out._bg=BD.hex;
+  out._bg=BD.transparent?null:BD.hex;
   const so=mk(ow,oh),sx=so.getContext('2d');sx.imageSmoothingQuality='high';sx.drawImage(oc,x0,y0,w,h,0,0,ow,oh);
   const lit=stage.light&&stage.light!=='none';
   if(lit){const id=sx.getImageData(0,0,ow,oh),key=ow+'x'+oh;

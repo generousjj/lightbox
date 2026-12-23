@@ -237,3 +237,4 @@ h3.sub{font-size:.95rem;font-weight:720;margin:0 0 10px}
 .seg.four{display:grid;grid-template-columns:repeat(4,1fr)}
 #shControls .colorrow{margin-top:12px}
 .dirarrow{display:inline-block;width:1em;text-align:center}
+#backdrop.seg.four button{padding-left:2px;padding-right:2px;font-size:12.5px;white-space:nowrap}

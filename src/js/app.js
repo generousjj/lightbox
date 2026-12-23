@@ -54,7 +54,7 @@ function syncControls(){
   $('#reflRow').hidden=!g.reflMode||g.reflMode==='none';$('#waterRow').hidden=g.reflMode!=='water';$('#wColor').value=g.wColor||'clear';
   $('#light').value=g.light||'none';$('#lightRow').hidden=!g.light||g.light==='none';
   for(const k of LKEYS.concat(WKEYS))$('#'+k).value=g[k];drawPad();
-  const BD=backdropInfo(g);stageEl.style.background=g.grad?BD.stops[2]:BD.hex;
+  const BD=backdropInfo(g);stageEl.style.background=BD.transparent?CHECKER:g.grad?BD.stops[2]:BD.hex;$('#grad').disabled=!!BD.transparent;$('#transpNote').hidden=!BD.transparent;
   $('#colorRow').hidden=g.backdrop!=='custom';$('#bgColor').value=g.bgColor||'#e8e2d6';
   $$('#swatches button').forEach(b=>b.setAttribute('aria-pressed',g.backdrop==='custom'&&b.dataset.c===(g.bgColor||'').toLowerCase()));
   $('#save').disabled=!it;$('#saveAll').hidden=st.items.length<2;$('#saveAll').textContent=TOUCH&&CAN_SHARE?`Save all ${st.items.length}`:`Save all ${st.items.length} as ZIP`;
@@ -196,7 +196,7 @@ function render(){
       if(G&&vr&&vr.width){const offX=(!st.cropMode&&it.crop?it.crop.x*out.width:0),offY=(!st.cropMode&&it.crop?it.crop.y*out.height:0);
         const x=vr.left-sr.left+(G.cx-offX)*k,y=vr.top-sr.top+(G.cy-offY)*k,R=G.R*k;
         stageEl.style.background=`radial-gradient(circle ${R.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px, ${G.stops[0]} 0%, ${G.stops[1]} 55%, ${G.stops[2]} 100%)`;}
-      else stageEl.style.background=out._bg;}
+      else stageEl.style.background=out._bg||CHECKER;}
     view.setAttribute('aria-label','Lightbox preview of '+it.name);
   }else if(st.view==='depth'){
     const dc=depthCanvas(st.obj,(st.stage.lRound??35)/100);view.width=dc.width;view.height=dc.height;vctx.fillStyle='#000';vctx.fillRect(0,0,dc.width,dc.height);vctx.drawImage(dc,0,0);
@@ -475,6 +475,7 @@ async function loadExamples(){
     return(await r.json()).map(e=>Object.assign(e,{ref:base+'examples/'+e.file+v,resultRef:e.result?base+'examples/'+e.result+v:null}));}
   catch(e){return[];}
 }
+const CHECKER='repeating-conic-gradient(#d6d6d6 0 25%, #ffffff 0 50%) 0 0/18px 18px';
 let EXAMPLES=[];
 /* an example's original photo: fills its tile by default; 'contain' shows the whole photo with padding on a background */
 const beforeStyle=ex=>ex.beforeFit==='contain'?`width:100%;height:100%;object-fit:contain;box-sizing:border-box;padding:${ex.beforePad??0}%`:'width:100%;height:100%;object-fit:cover';
@@ -504,7 +505,7 @@ async function buildExamples(){
     btn.append(pair,h);card.append(btn,p);grid.append(card);btn.addEventListener('click',()=>openExample(i));return b;});
   EXAMPLES.forEach((ex,i)=>{if(!ex.resultRef)return;const look=Object.assign({},STAGE_DEF,ex.preview||{}),im=document.createElement('img');
     im.src=ex.resultRef;im.alt=`${ex.title} as a lightbox shot`;im.style.cssText=`width:100%;height:100%;object-fit:${ex.resultFit==='cover'?'cover':'contain'}`;
-    cards[i].style.background=backdropInfo(look).hex;cards[i].append(im);});
+    cards[i].style.background=backdropInfo(look).hex||CHECKER;cards[i].append(im);});
   if(EXAMPLES.every(ex=>ex.resultRef))return;   // all pre-rendered: the model isn't needed until a photo is opened
   await wait(400);while(st.busy)await wait(200);
   const net=await getNet(makeGL);
@@ -515,7 +516,7 @@ async function buildExamples(){
       await runModel(src,net,async()=>{await wait(0);});
       const al=computeAlpha(src,new Uint8Array(src.N),set),look=Object.assign({},STAGE_DEF,{frame:'1:1'},ex.preview||{});
       const out=composite(buildObject(src,al,false,set),look,520);
-      cards[i].style.background=look.backdrop==='white'?'#fff':'#000';cards[i].append(out);}catch(e){console.warn(e);}
+      cards[i].style.background=backdropInfo(look).hex||CHECKER;cards[i].append(out);}catch(e){console.warn(e);}
     await wait(30);
   }
 }

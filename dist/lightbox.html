@@ -249,6 +249,7 @@ h3.sub{font-size:.95rem;font-weight:720;margin:0 0 10px}
 .seg.four{display:grid;grid-template-columns:repeat(4,1fr)}
 #shControls .colorrow{margin-top:12px}
 .dirarrow{display:inline-block;width:1em;text-align:center}
+#backdrop.seg.four button{padding-left:2px;padding-right:2px;font-size:12.5px;white-space:nowrap}
 
 </style>
 </head>
@@ -349,11 +350,13 @@ h3.sub{font-size:.95rem;font-weight:720;margin:0 0 10px}
         </details>
       </section>
       <section class="tool" id="tool-backdrop" data-tool="backdrop" role="tabpanel" aria-labelledby="tab-backdrop" hidden>
-        <div class="seg three" id="backdrop" role="radiogroup" aria-label="Lightbox color">
+        <div class="seg four" id="backdrop" role="radiogroup" aria-label="Background">
           <button role="radio" data-b="black">Black</button>
           <button role="radio" data-b="white">White</button>
           <button role="radio" data-b="custom">Color</button>
+          <button role="radio" data-b="transparent">Transparent</button>
         </div>
+        <p class="note" id="transpNote" hidden>Saves a PNG with a transparent background; shadows and reflections stay as soft, see-through pixels.</p>
         <div class="colorrow" id="colorRow" hidden>
           <div class="swatches" id="swatches" role="group" aria-label="Backdrop colors">
             <button data-c="#e8e2d6" style="background:#e8e2d6" aria-label="Paper"></button>
@@ -1136,6 +1139,7 @@ function floorLine(d,w,h,mode){
 function blur3(a,W,H,r){return boxBlur(boxBlur(boxBlur(a,W,H,r),W,H,r),W,H,r);}
 /* Backdrop color: black, white, or any custom color. Light backdrops get a tinted floor shadow, dark ones a glow. */
 function backdropInfo(stage){
+  if(stage.backdrop==='transparent')return{hex:null,transparent:true,rgb:[255,255,255],light:true,stops:null,floorCol:[0,0,0]};   // PNG with alpha; shadows stay dark
   const hex=stage.backdrop==='white'?'#ffffff':stage.backdrop==='custom'?(/^#[0-9a-f]{6}$/i.test(stage.bgColor||'')?stage.bgColor:'#e8e2d6'):'#000000';
   const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),lum=0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2],light=lum>140;
   const mix=(t,c)=>rgb.map((v,k)=>Math.round(v+(c[k]-v)*t)),css=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
@@ -1190,12 +1194,12 @@ function composite(obj,stage,target){
   const out=mk(Math.max(1,Math.round(cw*s)),Math.max(1,Math.round(ch*s))),ctx=out.getContext('2d');
   const ow=Math.max(1,Math.round(w*s)),oh=Math.max(1,Math.round(h*s)),ox=Math.round((out.width-(w+extL+extR)*s)/2+extL*s),oy=Math.round((out.height-contentH*s)/2),cx=out.width/2;
   const BD=backdropInfo(stage),white=BD.light;
-  ctx.fillStyle=BD.hex;ctx.fillRect(0,0,out.width,out.height);
-  if(stage.grad){const gy=oy+oh*0.45,R=Math.max(out.width,out.height)*0.75;
+  if(!BD.transparent){ctx.fillStyle=BD.hex;ctx.fillRect(0,0,out.width,out.height);}
+  if(stage.grad&&!BD.transparent){const gy=oy+oh*0.45,R=Math.max(out.width,out.height)*0.75;
     const g=ctx.createRadialGradient(cx,gy,0,cx,gy,R);
     g.addColorStop(0,BD.stops[0]);g.addColorStop(0.55,BD.stops[1]);g.addColorStop(1,BD.stops[2]);
     ctx.fillStyle=g;ctx.fillRect(0,0,out.width,out.height);out._grad={cx,cy:gy,R,stops:BD.stops};}
-  out._bg=BD.hex;
+  out._bg=BD.transparent?null:BD.hex;
   const so=mk(ow,oh),sx=so.getContext('2d');sx.imageSmoothingQuality='high';sx.drawImage(oc,x0,y0,w,h,0,0,ow,oh);
   const lit=stage.light&&stage.light!=='none';
   if(lit){const id=sx.getImageData(0,0,ow,oh),key=ow+'x'+oh;
@@ -1503,7 +1507,7 @@ function syncControls(){
   $('#reflRow').hidden=!g.reflMode||g.reflMode==='none';$('#waterRow').hidden=g.reflMode!=='water';$('#wColor').value=g.wColor||'clear';
   $('#light').value=g.light||'none';$('#lightRow').hidden=!g.light||g.light==='none';
   for(const k of LKEYS.concat(WKEYS))$('#'+k).value=g[k];drawPad();
-  const BD=backdropInfo(g);stageEl.style.background=g.grad?BD.stops[2]:BD.hex;
+  const BD=backdropInfo(g);stageEl.style.background=BD.transparent?CHECKER:g.grad?BD.stops[2]:BD.hex;$('#grad').disabled=!!BD.transparent;$('#transpNote').hidden=!BD.transparent;
   $('#colorRow').hidden=g.backdrop!=='custom';$('#bgColor').value=g.bgColor||'#e8e2d6';
   $$('#swatches button').forEach(b=>b.setAttribute('aria-pressed',g.backdrop==='custom'&&b.dataset.c===(g.bgColor||'').toLowerCase()));
   $('#save').disabled=!it;$('#saveAll').hidden=st.items.length<2;$('#saveAll').textContent=TOUCH&&CAN_SHARE?`Save all ${st.items.length}`:`Save all ${st.items.length} as ZIP`;
@@ -1645,7 +1649,7 @@ function render(){
       if(G&&vr&&vr.width){const offX=(!st.cropMode&&it.crop?it.crop.x*out.width:0),offY=(!st.cropMode&&it.crop?it.crop.y*out.height:0);
         const x=vr.left-sr.left+(G.cx-offX)*k,y=vr.top-sr.top+(G.cy-offY)*k,R=G.R*k;
         stageEl.style.background=`radial-gradient(circle ${R.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px, ${G.stops[0]} 0%, ${G.stops[1]} 55%, ${G.stops[2]} 100%)`;}
-      else stageEl.style.background=out._bg;}
+      else stageEl.style.background=out._bg||CHECKER;}
     view.setAttribute('aria-label','Lightbox preview of '+it.name);
   }else if(st.view==='depth'){
     const dc=depthCanvas(st.obj,(st.stage.lRound??35)/100);view.width=dc.width;view.height=dc.height;vctx.fillStyle='#000';vctx.fillRect(0,0,dc.width,dc.height);vctx.drawImage(dc,0,0);
@@ -1924,6 +1928,7 @@ async function loadExamples(){
     return(await r.json()).map(e=>Object.assign(e,{ref:base+'examples/'+e.file+v,resultRef:e.result?base+'examples/'+e.result+v:null}));}
   catch(e){return[];}
 }
+const CHECKER='repeating-conic-gradient(#d6d6d6 0 25%, #ffffff 0 50%) 0 0/18px 18px';
 let EXAMPLES=[];
 /* an example's original photo: fills its tile by default; 'contain' shows the whole photo with padding on a background */
 const beforeStyle=ex=>ex.beforeFit==='contain'?`width:100%;height:100%;object-fit:contain;box-sizing:border-box;padding:${ex.beforePad??0}%`:'width:100%;height:100%;object-fit:cover';
@@ -1953,7 +1958,7 @@ async function buildExamples(){
     btn.append(pair,h);card.append(btn,p);grid.append(card);btn.addEventListener('click',()=>openExample(i));return b;});
   EXAMPLES.forEach((ex,i)=>{if(!ex.resultRef)return;const look=Object.assign({},STAGE_DEF,ex.preview||{}),im=document.createElement('img');
     im.src=ex.resultRef;im.alt=`${ex.title} as a lightbox shot`;im.style.cssText=`width:100%;height:100%;object-fit:${ex.resultFit==='cover'?'cover':'contain'}`;
-    cards[i].style.background=backdropInfo(look).hex;cards[i].append(im);});
+    cards[i].style.background=backdropInfo(look).hex||CHECKER;cards[i].append(im);});
   if(EXAMPLES.every(ex=>ex.resultRef))return;   // all pre-rendered: the model isn't needed until a photo is opened
   await wait(400);while(st.busy)await wait(200);
   const net=await getNet(makeGL);
@@ -1964,7 +1969,7 @@ async function buildExamples(){
       await runModel(src,net,async()=>{await wait(0);});
       const al=computeAlpha(src,new Uint8Array(src.N),set),look=Object.assign({},STAGE_DEF,{frame:'1:1'},ex.preview||{});
       const out=composite(buildObject(src,al,false,set),look,520);
-      cards[i].style.background=look.backdrop==='white'?'#fff':'#000';cards[i].append(out);}catch(e){console.warn(e);}
+      cards[i].style.background=backdropInfo(look).hex||CHECKER;cards[i].append(out);}catch(e){console.warn(e);}
     await wait(30);
   }
 }
