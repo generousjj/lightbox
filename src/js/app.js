@@ -117,10 +117,12 @@ function drawPad(){const g=st.stage,S=pad.width,R=S/2-2,img=pctx.createImageData
   pctx.beginPath();pctx.arc(px,py,7,0,Math.PI*2);pctx.fillStyle='#fff';pctx.fill();pctx.lineWidth=2;pctx.strokeStyle='#e8a14a';pctx.stroke();
   pad.setAttribute('aria-valuetext',`Light from ${Math.round(g.lAz)} degrees, ${Math.round(g.lEl)} degrees up`);}
 let padDrag=false;
+const lightLiveEl=$('#lightLive');
 function aim(e){const r=pad.getBoundingClientRect(),R=r.width/2-2,dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,d=Math.min(1,Math.hypot(dx,dy)/R);
-  st.stage.lAz=(Math.atan2(-dy,dx)*180/Math.PI+360)%360;st.stage.lEl=90*(1-d);if(st.stage.light!=='custom'){st.stage.light='custom';$('#light').value='custom';}drawPad();stageChanged();}
+  st.stage.lAz=(Math.atan2(-dy,dx)*180/Math.PI+360)%360;st.stage.lEl=90*(1-d);if(st.stage.light!=='custom'){st.stage.light='custom';$('#light').value='custom';}drawPad();if(!lightLiveEl||lightLiveEl.checked)stageChanged();}
+function endPadDrag(){if(!padDrag)return;padDrag=false;if(lightLiveEl&&!lightLiveEl.checked)stageChanged();}
 pad.addEventListener('pointerdown',e=>{e.preventDefault();padDrag=true;try{pad.setPointerCapture(e.pointerId);}catch(_){}aim(e);});
-pad.addEventListener('pointermove',e=>{if(padDrag)aim(e);});pad.addEventListener('pointerup',()=>{padDrag=false;});pad.addEventListener('pointercancel',()=>{padDrag=false;});
+pad.addEventListener('pointermove',e=>{if(padDrag)aim(e);});pad.addEventListener('pointerup',endPadDrag);pad.addEventListener('pointercancel',endPadDrag);
 pad.addEventListener('keydown',e=>{const g=st.stage,k=e.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k))return;e.preventDefault();
   if(k==='ArrowLeft')g.lAz=(g.lAz+10)%360;if(k==='ArrowRight')g.lAz=(g.lAz+350)%360;if(k==='ArrowUp')g.lEl=Math.min(90,g.lEl+5);if(k==='ArrowDown')g.lEl=Math.max(0,g.lEl-5);
   if(g.light!=='custom'){g.light='custom';$('#light').value='custom';}drawPad();stageChanged();});

@@ -566,7 +566,11 @@ function shadowSpec(stage){
     angle:stage.shAngle??(stage.sDir!=null?(360-stage.sDir)%360:15),match:stage.shMatch!==false,color:stage.shColor||''};
 }
 function shadowLayer(od,ow,oh,fl,sp,col){
-  const M=Math.max(ow,oh),gs=Math.min(1,380/M),pad=Math.round(1.25*M*gs),gw=Math.round(ow*gs)+2*pad,gh=Math.round(oh*gs)+2*pad;
+  const M=Math.max(ow,oh),gs=Math.min(1,380/M);
+  const r=Math.max(1,Math.round((0.004+0.06*sp.blur)*M*gs)),r2=Math.round(r*3+(sp.type==='cast'?(0.04+0.08*sp.len)*M*gs:0));
+  const maxPad=Math.round(1.25*M*gs);
+  const pad=sp.type==='cast'?maxPad:Math.min(maxPad,Math.ceil(r2*2+(sp.type==='drop'?sp.dist*0.3*M*gs:(0.03+0.17*sp.size)*ow*gs)+8));
+  const gw=Math.round(ow*gs)+2*pad,gh=Math.round(oh*gs)+2*pad;
   const A=new Float32Array(gw*gh),D=new Float32Array(gw*gh),th=sp.angle*Math.PI/180,ca=Math.cos(th),sa=Math.sin(th);
   const put=(X,Y,a,d)=>{X=Math.round(X*gs)+pad;Y=Math.round(Y*gs)+pad;if(X<0||Y<0||X>=gw||Y>=gh)return;const k=Y*gw+X;if(a>A[k]){A[k]=a;D[k]=d;}};
   const step=Math.max(1,Math.floor(0.7/gs));
@@ -579,7 +583,7 @@ function shadowLayer(od,ow,oh,fl,sp,col){
     for(let x=fl.x0;x<=fl.x1;x+=step){if(fl.yb[x]<0)continue;const u=(x-xc)/hw,dk=depth*Math.sqrt(Math.max(0,1-u*u));
       for(let t=-0.85*dk;t<=0.35*dk;t+=Math.max(1,1/gs))put(x,fl.yf[x]+t,0.6,Math.min(1,Math.abs(t)/Math.max(1,depth)));
       put(x,fl.yf[x],1,0);}}
-  const r=Math.max(1,Math.round((0.004+0.06*sp.blur)*M*gs)),r2=Math.round(r*3+(sp.type==='cast'?(0.04+0.08*sp.len)*M*gs:0)),B1=blur3(A,gw,gh,r),B2=blur3(A,gw,gh,r2);
+  const B1=blur3(A,gw,gh,r),B2=blur3(A,gw,gh,r2);
   const Dn1=blur3(D,gw,gh,r),Dn=blur3(D,gw,gh,r2),c=mk(gw,gh),x=c.getContext('2d'),id=x.createImageData(gw,gh);
   for(let i=0;i<gw*gh;i++){const d2=B2[i]>1e-5?Dn[i]/B2[i]:0,d1=B1[i]>1e-5?Dn1[i]/B1[i]:d2,k=Math.min(1,B1[i]/(B2[i]+1e-5)),d=Math.min(1,d1*k+d2*(1-k)),v=B1[i]*(1-d)+B2[i]*d,
       fade=sp.type==='cast'?Math.pow(1-d,2.2):sp.type==='soft'?1-0.6*d:1;
@@ -697,11 +701,15 @@ function composite(obj,stage,target){
   if(lit){const id=sx.getImageData(0,0,ow,oh),key=ow+'x'+oh;
     const rnd_=(stage.lRound??35)/100,gk=key+'/'+rnd_;if(!obj._geo||obj._geo.key!==gk){obj._geo=objectGeometry(sx.getImageData(0,0,ow,oh).data,ow,oh,rnd_);obj._geo.key=gk;}
     shadeObject(id.data,obj._geo,stage);sx.putImageData(id,0,0);}
-  if(shOn||reflOn){const od=sx.getImageData(0,0,ow,oh).data,fl=floorLine(od,ow,oh,stage.floorMode||'contour');
+  if(shOn||reflOn){const od=sx.getImageData(0,0,ow,oh).data,fm=stage.floorMode||'contour',fk=`${ow}x${oh}/${fm}`;
+    if(!obj._floor||obj._floor.key!==fk){const fl=floorLine(od,ow,oh,fm);obj._floor={key:fk,fl};}
+    const fl=obj._floor.fl;
     if(fl){
       if(shOn){const autoCol=white?(stage.backdrop==='custom'?BD.floorCol:[0,0,0]):(stage.backdrop==='custom'?BD.floorCol:[255,255,255]);
         const col=SP0.color?[1,3,5].map(i=>parseInt(SP0.color.slice(i,i+2),16)):autoCol,sp=Object.assign({},SP0,{opacity:SP0.opacity*(white||SP0.color?1:0.6)});
-        const S=shadowLayer(od,ow,oh,fl,sp,col);
+        const sk=`${fk}/${sp.type}/${sp.opacity.toFixed(4)}/${sp.blur.toFixed(4)}/${sp.size.toFixed(4)}/${sp.dist.toFixed(4)}/${sp.len.toFixed(4)}/${sp.angle.toFixed(3)}/${col.join(',')}`;
+        if(!obj._shadow||obj._shadow.key!==sk)obj._shadow={key:sk,S:shadowLayer(od,ow,oh,fl,sp,col)};
+        const S=obj._shadow.S;
         ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(S.canvas,ox+S.dx*(ow/ow),oy+S.dy,S.w,S.h);ctx.restore();}
       if(reflOn)ctx.drawImage(reflection(od,ow,oh,fl,stage.reflMode,(stage.reflMode==='water'?0.75:0.55)*stage.refl/100,Math.round(oh*Rr),white,stage),ox,oy);}}
   ctx.drawImage(so,ox,oy);

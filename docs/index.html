@@ -8,12 +8,12 @@
 <meta property="og:title" content="Virtual Lightbox">
 <meta property="og:description" content="Free, open-source lightbox emulator and background remover for photos of objects. Runs entirely in your browser; nothing is uploaded or generated.">
 <meta property="og:url" content="https://lightbox.judestjohn.com/">
-<meta property="og:image" content="https://lightbox.judestjohn.com/social-c079198b75.png">
+<meta property="og:image" content="https://lightbox.judestjohn.com/social-1ccc67e858.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Green retro phone on its original white background and shown with a glossy reflection on a black lightbox floor">
-<meta name="twitter:image" content="https://lightbox.judestjohn.com/social-c079198b75.png">
-<meta name="twitter:image:alt" content="Green retro phone on its original white background and shown with a glossy reflection on a black lightbox floor">
+<meta property="og:image:alt" content="Yellow rubber duck on a laptop keyboard (left) and cut out onto a clean studio backdrop with a water reflection (right)">
+<meta name="twitter:image" content="https://lightbox.judestjohn.com/social-1ccc67e858.png">
+<meta name="twitter:image:alt" content="Yellow rubber duck on a laptop keyboard (left) and cut out onto a clean studio backdrop with a water reflection (right)">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -390,6 +390,7 @@ h3.sub{font-size:.95rem;font-weight:720;margin:0 0 10px}
         <div id="lightRow" class="lightbox-ctl">
           <div class="padwrap"><canvas id="lightPad" width="132" height="132" aria-label="Light direction: drag to aim the light" role="slider" tabindex="0"></canvas>
             <p class="note">Drag to aim the light. Center is from the front, the edge is from the side.</p></div>
+          <label class="check" id="lightLiveRow"><input type="checkbox" id="lightLive" checked> Live preview while dragging</label>
           <label class="slider"><span class="lab">Strength <output id="o-lStr"></output></span><input type="range" id="lStr" min="0" max="100" step="1"></label>
           <details class="fine"><summary>Fine-tune light</summary>
           <label class="slider"><span class="lab">Softness <output id="o-lSoft"></output></span><input type="range" id="lSoft" min="0" max="100" step="1"></label>
@@ -503,7 +504,7 @@ h3.sub{font-size:.95rem;font-weight:720;margin:0 0 10px}
     <p class="attribution"><a href="https://judestjohn.com" target="_blank" rel="noopener" class="attribution-link">a project by <strong>jude st john</strong></a></p>
   </footer>
 </div>
-<script>window.LIGHTBOX_CONFIG={"repo": "https://github.com/generousjj/lightbox", "domain": "lightbox.judestjohn.com", "basePath": "/lightbox", "v": "4311fd4a47"};(function(){var b=window.LIGHTBOX_CONFIG.basePath||"";window.LIGHTBOX_BASE=(b&&location.pathname.indexOf(b)===0)?b+"/":"/";})();</script>
+<script>window.LIGHTBOX_CONFIG={"repo": "https://github.com/generousjj/lightbox", "domain": "lightbox.judestjohn.com", "basePath": "/lightbox", "v": "eb136363d3"};(function(){var b=window.LIGHTBOX_CONFIG.basePath||"";window.LIGHTBOX_BASE=(b&&location.pathname.indexOf(b)===0)?b+"/":"/";})();</script>
 
 <script>
 
@@ -1074,7 +1075,11 @@ function shadowSpec(stage){
     angle:stage.shAngle??(stage.sDir!=null?(360-stage.sDir)%360:15),match:stage.shMatch!==false,color:stage.shColor||''};
 }
 function shadowLayer(od,ow,oh,fl,sp,col){
-  const M=Math.max(ow,oh),gs=Math.min(1,380/M),pad=Math.round(1.25*M*gs),gw=Math.round(ow*gs)+2*pad,gh=Math.round(oh*gs)+2*pad;
+  const M=Math.max(ow,oh),gs=Math.min(1,380/M);
+  const r=Math.max(1,Math.round((0.004+0.06*sp.blur)*M*gs)),r2=Math.round(r*3+(sp.type==='cast'?(0.04+0.08*sp.len)*M*gs:0));
+  const maxPad=Math.round(1.25*M*gs);
+  const pad=sp.type==='cast'?maxPad:Math.min(maxPad,Math.ceil(r2*2+(sp.type==='drop'?sp.dist*0.3*M*gs:(0.03+0.17*sp.size)*ow*gs)+8));
+  const gw=Math.round(ow*gs)+2*pad,gh=Math.round(oh*gs)+2*pad;
   const A=new Float32Array(gw*gh),D=new Float32Array(gw*gh),th=sp.angle*Math.PI/180,ca=Math.cos(th),sa=Math.sin(th);
   const put=(X,Y,a,d)=>{X=Math.round(X*gs)+pad;Y=Math.round(Y*gs)+pad;if(X<0||Y<0||X>=gw||Y>=gh)return;const k=Y*gw+X;if(a>A[k]){A[k]=a;D[k]=d;}};
   const step=Math.max(1,Math.floor(0.7/gs));
@@ -1087,7 +1092,7 @@ function shadowLayer(od,ow,oh,fl,sp,col){
     for(let x=fl.x0;x<=fl.x1;x+=step){if(fl.yb[x]<0)continue;const u=(x-xc)/hw,dk=depth*Math.sqrt(Math.max(0,1-u*u));
       for(let t=-0.85*dk;t<=0.35*dk;t+=Math.max(1,1/gs))put(x,fl.yf[x]+t,0.6,Math.min(1,Math.abs(t)/Math.max(1,depth)));
       put(x,fl.yf[x],1,0);}}
-  const r=Math.max(1,Math.round((0.004+0.06*sp.blur)*M*gs)),r2=Math.round(r*3+(sp.type==='cast'?(0.04+0.08*sp.len)*M*gs:0)),B1=blur3(A,gw,gh,r),B2=blur3(A,gw,gh,r2);
+  const B1=blur3(A,gw,gh,r),B2=blur3(A,gw,gh,r2);
   const Dn1=blur3(D,gw,gh,r),Dn=blur3(D,gw,gh,r2),c=mk(gw,gh),x=c.getContext('2d'),id=x.createImageData(gw,gh);
   for(let i=0;i<gw*gh;i++){const d2=B2[i]>1e-5?Dn[i]/B2[i]:0,d1=B1[i]>1e-5?Dn1[i]/B1[i]:d2,k=Math.min(1,B1[i]/(B2[i]+1e-5)),d=Math.min(1,d1*k+d2*(1-k)),v=B1[i]*(1-d)+B2[i]*d,
       fade=sp.type==='cast'?Math.pow(1-d,2.2):sp.type==='soft'?1-0.6*d:1;
@@ -1205,11 +1210,15 @@ function composite(obj,stage,target){
   if(lit){const id=sx.getImageData(0,0,ow,oh),key=ow+'x'+oh;
     const rnd_=(stage.lRound??35)/100,gk=key+'/'+rnd_;if(!obj._geo||obj._geo.key!==gk){obj._geo=objectGeometry(sx.getImageData(0,0,ow,oh).data,ow,oh,rnd_);obj._geo.key=gk;}
     shadeObject(id.data,obj._geo,stage);sx.putImageData(id,0,0);}
-  if(shOn||reflOn){const od=sx.getImageData(0,0,ow,oh).data,fl=floorLine(od,ow,oh,stage.floorMode||'contour');
+  if(shOn||reflOn){const od=sx.getImageData(0,0,ow,oh).data,fm=stage.floorMode||'contour',fk=`${ow}x${oh}/${fm}`;
+    if(!obj._floor||obj._floor.key!==fk){const fl=floorLine(od,ow,oh,fm);obj._floor={key:fk,fl};}
+    const fl=obj._floor.fl;
     if(fl){
       if(shOn){const autoCol=white?(stage.backdrop==='custom'?BD.floorCol:[0,0,0]):(stage.backdrop==='custom'?BD.floorCol:[255,255,255]);
         const col=SP0.color?[1,3,5].map(i=>parseInt(SP0.color.slice(i,i+2),16)):autoCol,sp=Object.assign({},SP0,{opacity:SP0.opacity*(white||SP0.color?1:0.6)});
-        const S=shadowLayer(od,ow,oh,fl,sp,col);
+        const sk=`${fk}/${sp.type}/${sp.opacity.toFixed(4)}/${sp.blur.toFixed(4)}/${sp.size.toFixed(4)}/${sp.dist.toFixed(4)}/${sp.len.toFixed(4)}/${sp.angle.toFixed(3)}/${col.join(',')}`;
+        if(!obj._shadow||obj._shadow.key!==sk)obj._shadow={key:sk,S:shadowLayer(od,ow,oh,fl,sp,col)};
+        const S=obj._shadow.S;
         ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(S.canvas,ox+S.dx*(ow/ow),oy+S.dy,S.w,S.h);ctx.restore();}
       if(reflOn)ctx.drawImage(reflection(od,ow,oh,fl,stage.reflMode,(stage.reflMode==='water'?0.75:0.55)*stage.refl/100,Math.round(oh*Rr),white,stage),ox,oy);}}
   ctx.drawImage(so,ox,oy);
@@ -1566,10 +1575,12 @@ function drawPad(){const g=st.stage,S=pad.width,R=S/2-2,img=pctx.createImageData
   pctx.beginPath();pctx.arc(px,py,7,0,Math.PI*2);pctx.fillStyle='#fff';pctx.fill();pctx.lineWidth=2;pctx.strokeStyle='#e8a14a';pctx.stroke();
   pad.setAttribute('aria-valuetext',`Light from ${Math.round(g.lAz)} degrees, ${Math.round(g.lEl)} degrees up`);}
 let padDrag=false;
+const lightLiveEl=$('#lightLive');
 function aim(e){const r=pad.getBoundingClientRect(),R=r.width/2-2,dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,d=Math.min(1,Math.hypot(dx,dy)/R);
-  st.stage.lAz=(Math.atan2(-dy,dx)*180/Math.PI+360)%360;st.stage.lEl=90*(1-d);if(st.stage.light!=='custom'){st.stage.light='custom';$('#light').value='custom';}drawPad();stageChanged();}
+  st.stage.lAz=(Math.atan2(-dy,dx)*180/Math.PI+360)%360;st.stage.lEl=90*(1-d);if(st.stage.light!=='custom'){st.stage.light='custom';$('#light').value='custom';}drawPad();if(!lightLiveEl||lightLiveEl.checked)stageChanged();}
+function endPadDrag(){if(!padDrag)return;padDrag=false;if(lightLiveEl&&!lightLiveEl.checked)stageChanged();}
 pad.addEventListener('pointerdown',e=>{e.preventDefault();padDrag=true;try{pad.setPointerCapture(e.pointerId);}catch(_){}aim(e);});
-pad.addEventListener('pointermove',e=>{if(padDrag)aim(e);});pad.addEventListener('pointerup',()=>{padDrag=false;});pad.addEventListener('pointercancel',()=>{padDrag=false;});
+pad.addEventListener('pointermove',e=>{if(padDrag)aim(e);});pad.addEventListener('pointerup',endPadDrag);pad.addEventListener('pointercancel',endPadDrag);
 pad.addEventListener('keydown',e=>{const g=st.stage,k=e.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k))return;e.preventDefault();
   if(k==='ArrowLeft')g.lAz=(g.lAz+10)%360;if(k==='ArrowRight')g.lAz=(g.lAz+350)%360;if(k==='ArrowUp')g.lEl=Math.min(90,g.lEl+5);if(k==='ArrowDown')g.lEl=Math.max(0,g.lEl-5);
   if(g.light!=='custom'){g.light='custom';$('#light').value='custom';}drawPad();stageChanged();});

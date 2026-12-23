@@ -57,7 +57,7 @@ if url and social_version:
         social_url = url + social_filename
     else:
         social_url += ('&' if '?' in social_url else '?') + 'v=' + social_version
-    social_alt = 'Green retro phone on its original white background and shown with a glossy reflection on a black lightbox floor'
+    social_alt = 'Yellow rubber duck on a laptop keyboard (left) and cut out onto a clean studio backdrop with a water reflection (right)'
     social_meta = [
         f'<meta property="og:image" content="{social_url}">',
         '<meta property="og:image:width" content="1200">',
