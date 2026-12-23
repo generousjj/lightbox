@@ -87,7 +87,7 @@
           </div>
           <p class="note" id="mhelp"></p>
           <div id="plateRow" hidden><div class="row gap">
-            <label class="btn small">Add empty-scene photo<input type="file" id="plateFile" accept="image/*" hidden></label>
+            <label class="btn small">Add empty-scene photo<input type="file" id="plateFile" accept="image/*,.heic,.heif" hidden></label>
             <span id="plateName" class="muted"></span></div></div>
           <label class="slider"><span class="lab">Cutoff <output id="o-sens"></output></span>
             <input type="range" id="sens" min="-50" max="50" step="1">
@@ -198,7 +198,7 @@
         <div class="crop" id="crop" hidden><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div>
         <div class="empty" id="empty">
           <p class="big">Drop photos of your objects</p>
-          <label class="btn primary">Choose photos<input type="file" id="fileEmpty" accept="image/*" multiple hidden></label>
+          <label class="btn primary">Choose photos<input type="file" id="fileEmpty" accept="image/*,.heic,.heif" multiple hidden></label>
           <p class="small">or start with an example</p>
           <div class="tries" id="tries"></div>
           <p class="small">You can also paste an image. Everything runs on your device.</p>

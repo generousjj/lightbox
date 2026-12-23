@@ -16,3 +16,8 @@ Example photos (examples/) are licensed separately; see examples/LICENSES.md:
              https://www.flickr.com/photos/wheredidyoubuythatcom/3830520932
   duck.jpg   "Rubber duck" by Yu-hsiang Lin, CC BY-NC-SA 2.0, https://www.flickr.com/photos/genius-philippe/10040936155
   Shown cut out, relit and composited by this tool. Derivatives of the CC BY-NC-SA photo are CC BY-NC-SA 2.0.
+
+Runtime dependency (not distributed with this repository):
+  heic2any 0.0.4 (MIT, https://github.com/alexcorvi/heic2any), which includes libheif (LGPL-3.0,
+  https://github.com/strukturag/libheif). Loaded on demand from cdn.jsdelivr.net, pinned with a
+  subresource-integrity hash, only to convert HEIC/HEIF photos in browsers that can't decode them.

@@ -285,9 +285,31 @@ function addItem(name,ref,set,stage){
   decodeImage(ref).then(c=>{it.thumb=scaleTo(c,200);renderStrip();}).catch(()=>{});
   return st.items.length-1;
 }
+/* HEIC/HEIF (iPhone photos): Safari decodes them natively. Other browsers get a one-time, on-demand converter
+   (heic2any 0.0.4, wrapping libheif, loaded from jsDelivr with an integrity hash) that turns them into JPEGs locally. */
+const HEIC_URL='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js',HEIC_SRI='sha384-OTofQ0MEeiSgh62havBcemCIK0gqj809wX6UA0uPISNMRnR6NZyCdGzX3SbLrgwL';
+const isHeic=f=>/\.(heic|heif)$/i.test(f&&f.name||'')||/image\/hei[cf]/i.test(f&&f.type||'');
+let heicP=null;
+function loadHeic(){
+  if(window.heic2any)return Promise.resolve(window.heic2any);
+  if(!heicP)heicP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=HEIC_URL;sc.integrity=HEIC_SRI;sc.crossOrigin='anonymous';
+    sc.onload=()=>window.heic2any?res(window.heic2any):rej(new Error('converter missing'));sc.onerror=()=>{heicP=null;rej(new Error('converter failed to load'));};document.head.append(sc);});
+  return heicP;
+}
+async function normalizeFile(f){
+  if(!isHeic(f))return f;
+  try{await decodeImage(f);return f;}catch(e){}                       // the browser can decode it itself
+  status('Converting HEIC photo…');
+  try{const conv=await loadHeic(),out=await conv({blob:f,toType:'image/jpeg',quality:0.92}),b=Array.isArray(out)?out[0]:out;
+    return new File([b],(f.name||'photo.heic').replace(/\.(heic|heif)$/i,'')+'.jpg',{type:'image/jpeg'});}
+  catch(e){console.warn('HEIC conversion failed:',e);return null;}
+}
 async function addFiles(files){
-  const imgs=[...files].filter(f=>f&&f.type&&f.type.startsWith('image/'));
-  if(!imgs.length){status('Those files aren’t images. Choose JPG, PNG or WebP photos.');return;}
+  const picked=[...files].filter(f=>f&&((f.type&&f.type.startsWith('image/'))||isHeic(f)));
+  if(!picked.length){status('Those files aren’t images. Choose JPG, PNG, WebP or HEIC photos.');return;}
+  const imgs=[];for(const f of picked){const n=await normalizeFile(f);if(n)imgs.push(n);
+    else status(`Couldn’t convert ${f.name}. Export it as JPEG on your device and try again.`);}
+  if(!imgs.length)return;
   const first=st.items.length;imgs.forEach(f=>addItem(f.name||'Pasted image',f));
   renderStrip();await select(first);
 }
@@ -327,12 +349,13 @@ function renderStrip(){
     const x=document.createElement('button');x.className='rm';x.textContent='×';x.setAttribute('aria-label',`Remove ${it.name}`);x.addEventListener('click',()=>removeItem(i));
     tile.append(b,x);el.append(tile);});
   const add=document.createElement('label');add.className='addtile';add.textContent='+ Add';
-  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;inp.hidden=true;
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*,.heic,.heif';inp.multiple=true;inp.hidden=true;
   inp.addEventListener('change',e=>{addFiles(e.target.files);});add.append(inp);el.append(add);
 }
 $('#fileEmpty').addEventListener('change',e=>{addFiles(e.target.files);e.target.value='';});
 $('#plateFile').addEventListener('change',async e=>{
-  const f=e.target.files[0],it=item(),src=st.src;e.target.value='';if(!f||!it||!src)return;
+  const it=item(),src=st.src;let f=e.target.files[0];e.target.value='';if(!f||!it||!src)return;
+  f=await normalizeFile(f);if(!f){status('Couldn’t convert that HEIC photo. Export it as JPEG and try again.');return;}
   try{const c=await decodeImage(f);it.plateRef=f;if(it!==item()||!st.src)return;const current=st.src;attachPlate(current,c);syncControls();
     if(Math.abs(current.W/current.H-c.width/c.height)/(current.W/current.H)>0.03)status('The empty-scene photo has a different shape; results may be off.');schedule(0);}
   catch(err){if(it===item())status('This file couldn’t be opened. Export it as JPG or PNG and try again.');}
