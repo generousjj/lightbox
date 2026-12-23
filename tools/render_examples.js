@@ -12,19 +12,21 @@ const g = JSON.parse(fs.readFileSync(R('model/u2netp.graph.json')));
 const wb = fs.readFileSync(R('model/u2netp.f16.bin')), W = api.f16toF32(new Uint16Array(wb.buffer, wb.byteOffset, wb.length / 2));
 const net = { kind: 'cpu', S: 320, run: (x, S, tick) => api.runNet(g, W, { c: 3, h: S, w: S, d: x }, tick) };
 const SIZE = 760, only = process.argv[2];
-// The same rendered phone is used in the example, README and share-card image.
+// The same rendered duck is used in the example, README and share-card image.
 async function renderSocial(ex) {
   const original=await loadImage(R('examples/'+ex.file)),result=await loadImage(R('examples/'+ex.result));
-  const c=createCanvas(1200,630),ctx=c.getContext('2d'),panel=600,body=596;
-  function contain(img,x,background){
-    ctx.fillStyle=background;ctx.fillRect(x,0,panel,body);
-    const scale=Math.min(panel/img.width,body/img.height),w=img.width*scale,h=img.height*scale;
-    ctx.drawImage(img,x+(panel-w)/2,(body-h)/2,w,h);
-  }
-  contain(original,0,'#fff');contain(result,panel,'#000');
+  const c=createCanvas(1200,630),ctx=c.getContext('2d'),panel=600,body=592;
+  // Left: cover crop centered on the duck photo
+  const sL=Math.max(panel/original.width,body/original.height),wL=original.width*sL,hL=original.height*sL;
+  ctx.save();ctx.beginPath();ctx.rect(0,0,panel,body);ctx.clip();
+  ctx.drawImage(original,(panel-wL)/2,(body-hL)/2,wL,hL);ctx.restore();
+  // Right: full studio result aligned to bottom bar on its backdrop color
+  ctx.fillStyle=(ex.preview&&ex.preview.bgColor)||'#d7dfe6';ctx.fillRect(panel,0,panel,body);
+  const sR=Math.min((panel-24)/result.width,(body-12)/result.height),wR=result.width*sR,hR=result.height*sR;
+  ctx.drawImage(result,panel+(panel-wR)/2,body-hR,wR,hR);
   ctx.fillStyle='#141414';ctx.fillRect(0,body,c.width,c.height-body);
-  ctx.fillStyle='#d0d0d0';ctx.font='16px sans-serif';ctx.textBaseline='middle';
-  ctx.fillText(`Photo: “${ex.origTitle}” by ${ex.author}, ${ex.license}. Right: cut out and relit by Virtual Lightbox.`,16,body+(c.height-body)/2,c.width-32);
+  ctx.fillStyle='#e8e8e8';ctx.font='16px sans-serif';ctx.textBaseline='middle';
+  ctx.fillText(`Photo: “${ex.origTitle}” by ${ex.author}, ${ex.license}. Right: cut out, relit and reflected by Virtual Lightbox.`,16,body+(c.height-body)/2,c.width-32);
   fs.writeFileSync(R('social.png'),c.toBuffer('image/png'));
   console.log('social.png  1200x630');
 }
@@ -46,6 +48,6 @@ async function renderSocial(ex) {
     console.log(`${name}  ${out.width}x${out.height}  ${((Date.now() - t) / 1000).toFixed(1)} s`);
   }
   fs.writeFileSync(R('examples/examples.json'), JSON.stringify(list, null, 2) + '\n');
-  const phone=list.find(e=>e.file==='phone.jpg');
-  if(phone&&(!only||only===phone.file))await renderSocial(phone);
+  const duck=list.find(e=>e.file==='duck.jpg');
+  if(duck&&(!only||only===duck.file))await renderSocial(duck);
 })().catch(e => { console.error(e); process.exit(1); });

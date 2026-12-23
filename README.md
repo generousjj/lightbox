@@ -6,7 +6,7 @@ Turn photos of objects into clean black or white lightbox shots, entirely in you
 
 **Try it:** [lightbox.judestjohn.com](https://lightbox.judestjohn.com) · **Offline:** open `dist/lightbox.html` directly
 
-![A yellow rubber duck sitting on a laptop keyboard (left) and cut out onto a clean studio backdrop with a rippled water reflection (right)](docs/social-1ccc67e858.png)
+![A yellow rubber duck sitting on a laptop keyboard (left) and cut out onto a clean studio backdrop with a rippled water reflection (right)](docs/social-daa2ff01d6.png)
 
 <sub>Photo: [“Rubber duck”](https://www.flickr.com/photos/genius-philippe/10040936155) by [Yu-hsiang Lin](https://www.flickr.com/photos/genius-philippe/), [CC BY-NC-SA 2.0](https://creativecommons.org/licenses/by-nc-sa/2.0/).</sub>
 
