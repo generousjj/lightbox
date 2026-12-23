@@ -8,6 +8,8 @@ Turn photos of objects into clean black or white lightbox shots, entirely in you
 
 ![A yellow rubber duck sitting on a laptop keyboard (left) and cut out onto a clean studio backdrop with a rippled water reflection (right)](docs/social-daa2ff01d6.png)
 
+[![Screen recording: a duck photo is dropped in, cut out, relit, given a white backdrop and a water reflection, cropped and saved](media/lightbox_demo.gif)](https://lightbox.judestjohn.com)
+
 <sub>Photo: [“Rubber duck”](https://www.flickr.com/photos/genius-philippe/10040936155) by [Yu-hsiang Lin](https://www.flickr.com/photos/genius-philippe/), [CC BY-NC-SA 2.0](https://creativecommons.org/licenses/by-nc-sa/2.0/).</sub>
 
 Nothing is generated or painted in: every pixel of the object comes from your camera. Photos never leave your device, and there is no server or account.
