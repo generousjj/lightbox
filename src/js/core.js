@@ -610,17 +610,38 @@ function backdropInfo(stage){
   const floorCol=light?mix(0.75,[0,0,0]):mix(0.65,[255,255,255]);
   return{hex,rgb,light,stops,floorCol};
 }
-function floorLight(fl,ow,oh,white,amt,shift,fcol){shift=shift||0;
-  const gs=Math.min(1,420/Math.max(ow,oh)),px=0.18*ow,gw=Math.max(4,Math.round((ow+2*px)*gs)),gh=Math.max(4,Math.round(oh*1.35*gs));
+function floorLight(fl,ow,oh,white,amt,shift,fcol,size,soft){shift=shift||0;size=size==null?0.35:size;soft=soft==null?0.3:soft;
+  const ext=1.35+0.6*size,gs=Math.min(1,420/Math.max(ow,oh)),px=(0.18+0.3*size)*ow,gw=Math.max(4,Math.round((ow+2*px)*gs)),gh=Math.max(4,Math.round(oh*ext*gs));
   const C=new Float32Array(gw*gh),A=new Float32Array(gw*gh);
   for(let x=fl.x0;x<=fl.x1;x++){if(fl.yb[x]<0)continue;const e=fl.yf[x]-fl.yb[x],gx=Math.round((x+px)*gs),gy=Math.round(fl.yf[x]*gs);
-    if(gx<0||gx>=gw||gy<0||gy>=gh)continue;const i=gy*gw+gx,c=Math.exp(-Math.pow(e/(0.035*oh),2)),am=Math.exp(-Math.pow(e/(0.3*oh),2));
+    if(gx<0||gx>=gw||gy<0||gy>=gh)continue;const i=gy*gw+gx,c=Math.exp(-Math.pow(e/(0.035*oh),2)),am=Math.exp(-Math.pow(e/((0.2+0.5*size)*oh),2));
     if(c>C[i])C[i]=c;const ax=Math.round((x+px+shift)*gs);if(ax>=0&&ax<gw){const k=gy*gw+ax;if(am>A[k])A[k]=am;}}
-  const Cb=blur3(C,gw,gh,Math.max(1,Math.round(0.01*ow*gs))),Ab=blur3(A,gw,gh,Math.max(2,Math.round(0.055*ow*gs)));
+  const Cb=blur3(C,gw,gh,Math.max(1,Math.round((0.004+0.03*soft)*ow*gs))),Ab=blur3(A,gw,gh,Math.max(2,Math.round((0.025+0.11*size)*ow*gs)));
   let mc=1e-9,ma=1e-9;for(let i=0;i<gw*gh;i++){if(Cb[i]>mc)mc=Cb[i];if(Ab[i]>ma)ma=Ab[i];}
   const c=mk(gw,gh),x=c.getContext('2d'),id=x.createImageData(gw,gh),col=fcol||(white?[0,0,0]:[255,255,255]);
   for(let i=0;i<gw*gh;i++){const v=Math.min(1,0.8*Cb[i]/mc+0.5*Ab[i]/ma)*amt;id.data[4*i]=col[0];id.data[4*i+1]=col[1];id.data[4*i+2]=col[2];id.data[4*i+3]=Math.round(v*255);}
-  x.putImageData(id,0,0);return{canvas:c,dx:-px,w:ow+2*px,h:oh*1.35};
+  x.putImageData(id,0,0);return{canvas:c,dx:-px,w:ow+2*px,h:oh*ext};
+}
+/* Cast shadow: each object pixel is projected onto the floor away from the light (heights measured from the floor
+   line), foreshortened since the floor recedes; it softens and fades with distance. */
+function vblur(a,W,H,r){const o=new Float32Array(W*H),d=2*r+1;for(let x=0;x<W;x++){let s=0;for(let i=-r;i<=r;i++)s+=a[Math.max(0,Math.min(H-1,i))*W+x];
+  for(let y=0;y<H;y++){o[y*W+x]=s/d;s+=a[Math.min(H-1,y+r+1)*W+x]-a[Math.max(0,y-r)*W+x];}}return o;}
+function castShadow(od,ow,oh,fl,len,dirDeg,amt,col){
+  const gs=Math.min(1,360/Math.max(ow,oh)),pad=Math.round(1.4*Math.max(ow,oh)*gs),gw=Math.round(ow*gs)+2*pad,gh=Math.round(oh*gs)+2*pad;
+  const A=new Float32Array(gw*gh),D=new Float32Array(gw*gh),th=dirDeg*Math.PI/180,ux=Math.cos(th),uy=-Math.sin(th)*0.45;
+  let hmax=1;for(let x=fl.x0;x<=fl.x1;x++){const h=fl.yf[x]-Math.max(0,fl.yb[x]>=0?0:0);if(h>hmax)hmax=h;}
+  for(let y=0;y<oh;y+=2)for(let x=fl.x0;x<=fl.x1;x+=2){const a=od[4*(y*ow+x)+3]/255;if(a<0.3)continue;const h=fl.yf[x]-y;if(h<0)continue;
+    const L=h*len,X=Math.round((x+ux*L)*gs)+pad,Y=Math.round((fl.yf[x]+uy*L)*gs)+pad;if(X<0||Y<0||X>=gw||Y>=gh)continue;
+    const k=Y*gw+X;if(a>A[k]){A[k]=a;D[k]=h;}}
+  // a solid object's shadow has depth on the floor: spread it across the floor (foreshortened), then soften with distance
+  const depth=Math.max(1,Math.round(0.11*ow*gs)),Av=vblur(A,gw,gh,depth),Dv=vblur(D,gw,gh,depth);
+  const near=blur3(Av,gw,gh,Math.max(1,Math.round(0.008*ow*gs))),far=blur3(Av,gw,gh,Math.max(2,Math.round(0.045*ow*gs)));
+  const Db=blur3(Dv,gw,gh,Math.max(2,Math.round(0.03*ow*gs))),Wb=blur3(Av,gw,gh,Math.max(2,Math.round(0.03*ow*gs)));
+  let peak=1e-6;for(let i=0;i<gw*gh;i++)if(near[i]>peak)peak=near[i];
+  const c=mk(gw,gh),x=c.getContext('2d'),id=x.createImageData(gw,gh);
+  for(let i=0;i<gw*gh;i++){const t=Wb[i]>1e-4?Math.min(1,Db[i]/Wb[i]/hmax):1,base=(near[i]*(1-t)+far[i]*t)/peak,v=Math.min(1,base*1.15)*Math.pow(1-t,1.3)*amt;
+    id.data[4*i]=col[0];id.data[4*i+1]=col[1];id.data[4*i+2]=col[2];id.data[4*i+3]=Math.round(v*255);}
+  x.putImageData(id,0,0);return{canvas:c,dx:-pad/gs,dy:-pad/gs,w:gw/gs,h:gh/gs};
 }
 /* Reflection about the floor line, per column: glossy (blur grows with distance), mirror, or water (ripples) */
 function reflection(od,ow,oh,fl,mode,strength,R,white,wp){
@@ -650,13 +671,17 @@ function reflection(od,ow,oh,fl,mode,strength,R,white,wp){
 function composite(obj,stage,target){
   const{canvas:oc,bbox:{x0,y0,x1,y1}}=obj,w=x1-x0+1,h=y1-y0+1;
   const reflOn=stage.reflMode&&stage.reflMode!=='none'&&stage.refl>0,Rr=0.55;
-  const below=Math.max(reflOn?h*Rr*0.8:0,stage.glow>0?h*0.1:0),contentH=h+below,pad=stage.pad/100*Math.max(w,h);
-  let cw=w+2*pad,ch=contentH+2*pad;
+  const SS=(stage.sSize??35)/100,litC=stage.light&&stage.light!=='none',lvC=litC?lightVec(stage.lAz,stage.lEl):null;
+  const castOn=(stage.sLen??0)>0&&stage.glow>0,castDir=lvC?Math.atan2(lvC[1],-lvC[0])*180/Math.PI:(stage.sDir??30);
+  const castReach=lvC?Math.min(1.6,Math.hypot(lvC[0],lvC[1])/Math.max(Math.abs(lvC[2]),0.35)):1,castLen=castOn?(stage.sLen/100)*1.3*castReach:0;
+  const cth=castDir*Math.PI/180,castExt=castLen*h*0.75,extL=castOn?castExt*Math.max(0,-Math.cos(cth)):0,extR=castOn?castExt*Math.max(0,Math.cos(cth)):0;
+  const below=Math.max(reflOn?h*Rr*0.8:0,stage.glow>0?h*(0.08+0.3*SS):0,castOn?h*0.1+castExt*Math.max(0,-Math.sin(cth))*0.45:0),contentH=h+below,pad=stage.pad/100*Math.max(w,h);
+  let cw=w+extL+extR+2*pad,ch=contentH+2*pad;
   const ar={fit:0,'1:1':1,'4:5':0.8,'3:2':1.5,'16:9':16/9}[stage.frame]||0;
   if(ar){if(cw/ch>ar)ch=cw/ar;else cw=ch*ar;}
   const s=target?target/Math.max(cw,ch):1;
   const out=mk(Math.max(1,Math.round(cw*s)),Math.max(1,Math.round(ch*s))),ctx=out.getContext('2d');
-  const ow=Math.max(1,Math.round(w*s)),oh=Math.max(1,Math.round(h*s)),ox=Math.round((out.width-ow)/2),oy=Math.round((out.height-contentH*s)/2),cx=out.width/2;
+  const ow=Math.max(1,Math.round(w*s)),oh=Math.max(1,Math.round(h*s)),ox=Math.round((out.width-(w+extL+extR)*s)/2+extL*s),oy=Math.round((out.height-contentH*s)/2),cx=out.width/2;
   const BD=backdropInfo(stage),white=BD.light;
   ctx.fillStyle=BD.hex;ctx.fillRect(0,0,out.width,out.height);
   if(stage.grad){const gy=oy+oh*0.45,R=Math.max(out.width,out.height)*0.75;
@@ -672,15 +697,18 @@ function composite(obj,stage,target){
   if(stage.glow>0||reflOn){const od=sx.getImageData(0,0,ow,oh).data,fl=floorLine(od,ow,oh,stage.floorMode||'contour');
     if(fl){
       if(stage.glow>0){const lv=lit?lightVec(stage.lAz,stage.lEl):[0,0,1],shift=lit?-lv[0]*0.12*ow*(stage.lStr/100)*(1-lv[2]):0;
-        const L=floorLight(fl,ow,oh,white,(white?0.7:0.32)*stage.glow/100,shift,stage.backdrop==='custom'?BD.floorCol:null);
+        const L=floorLight(fl,ow,oh,white,(white?0.92:0.4)*stage.glow/100,shift,stage.backdrop==='custom'?BD.floorCol:null,SS,(stage.sSoft??30)/100);
         ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(L.canvas,ox+L.dx,oy,L.w,L.h);ctx.restore();}
+      if((stage.sLen??0)>0&&stage.glow>0){
+        const S=castShadow(od,ow,oh,fl,castLen,castDir,(white?0.55:0.22)*stage.glow/100,stage.backdrop==='custom'?BD.floorCol:(white?[0,0,0]:[255,255,255]));
+        ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(S.canvas,ox+S.dx,oy+S.dy,S.w,S.h);ctx.restore();}
       if(reflOn)ctx.drawImage(reflection(od,ow,oh,fl,stage.reflMode,(stage.reflMode==='water'?0.75:0.55)*stage.refl/100,Math.round(oh*Rr),white,stage),ox,oy);}}
   ctx.drawImage(so,ox,oy);
   return out;
 }
 
 const DEF={fine:false,smart:true,method:'model',sens:0,shadow:60,despill:true,snap:6,shrink:0,feather:1,fill:false,stray:true,clean:true,glass:false,glassAmt:60};
-const STAGE_DEF={backdrop:'black',bgColor:'#e8e2d6',grad:false,glow:35,floorMode:'contour',reflMode:'none',refl:50,pad:14,frame:'fit',size:'native',
+const STAGE_DEF={backdrop:'black',bgColor:'#e8e2d6',sSize:35,sSoft:30,sLen:0,sDir:30,grad:false,glow:35,floorMode:'contour',reflMode:'none',refl:50,pad:14,frame:'fit',size:'native',
   light:'none',lRound:35,lAz:135,lEl:55,lStr:45,lSoft:70,lSpec:10,lRim:0,lWarm:0,lDepth:35,wSize:50,wAmp:50,wSpread:50,wChop:30,wColor:'clear'};
 
 /* Crop a canvas by a normalized rectangle {x,y,w,h} */

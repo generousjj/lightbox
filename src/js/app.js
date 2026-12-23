@@ -49,7 +49,8 @@ function syncControls(){
   for(const k of['despill','fill','stray','clean','glass','fine'])$('#'+k).checked=!!s[k];$('#smart').checked=s.smart!==false;
   $('#glassRow').hidden=!s.glass;
   $$('#backdrop button').forEach(b=>b.setAttribute('aria-checked',b.dataset.b===g.backdrop));
-  $('#grad').checked=g.grad;for(const k of['glow','refl','pad'])$('#'+k).value=g[k];
+  $('#grad').checked=g.grad;for(const k of['glow','refl','pad','sSize','sSoft','sLen','sDir'])$('#'+k).value=g[k]??STAGE_DEF[k];
+  {const lit=g.light&&g.light!=='none',on=(g.sLen??0)>0;$('#sDirRow').hidden=!on||lit;$('#sDirNote').hidden=!on||!lit;}
   $('#frame').value=g.frame;$('#size').value=g.size;$('#reflMode').value=g.reflMode||'none';$('#floorMode').value=g.floorMode||'contour';
   $('#reflRow').hidden=!g.reflMode||g.reflMode==='none';$('#waterRow').hidden=g.reflMode!=='water';$('#wColor').value=g.wColor||'clear';
   $('#light').value=g.light||'none';$('#lightRow').hidden=!g.light||g.light==='none';
@@ -66,7 +67,7 @@ function outputs(){
   const s=curSet(),g=st.stage;
   $('#o-sens').textContent=s.sens>0?'+'+s.sens:s.sens;$('#o-shadow').textContent=s.shadow+'%';$('#o-glassAmt').textContent=s.glassAmt+'%';
   $('#o-snap').textContent=s.snap||'Off';$('#o-shrink').textContent=s.shrink?s.shrink+' px':'Off';$('#o-feather').textContent=s.feather?s.feather+' px':'Off';
-  $('#o-glow').textContent=g.glow?g.glow+'%':'Off';$('#o-refl').textContent=g.refl+'%';$('#o-pad').textContent=g.pad+'%';
+  $('#o-glow').textContent=g.glow?g.glow+'%':'Off';$('#o-sSize').textContent=(g.sSize??35)+'%';$('#o-sSoft').textContent=(g.sSoft??30)+'%';$('#o-sLen').textContent=(g.sLen??0)?g.sLen+'%':'Off';$('#o-sDir').textContent=(g.sDir??30)+'°';$('#o-refl').textContent=g.refl+'%';$('#o-pad').textContent=g.pad+'%';
   $('#o-brush').textContent=$('#brush').value+' px';
   for(const k of LKEYS.concat(WKEYS))$('#o-'+k).textContent=k==='lWarm'?(g[k]>0?'+'+g[k]:g[k]):g[k]+'%';
 }
@@ -77,7 +78,7 @@ for(const k of['despill','fill','stray','clean','glass','smart','fine'])$('#'+k)
 $$('#backdrop button').forEach(b=>b.addEventListener('click',()=>{st.stage.backdrop=b.dataset.b;syncControls();stageChanged();}));
 $$('#swatches button').forEach(b=>b.addEventListener('click',()=>{st.stage.backdrop='custom';st.stage.bgColor=b.dataset.c;syncControls();stageChanged();}));
 $('#bgColor').addEventListener('input',e=>{st.stage.backdrop='custom';st.stage.bgColor=e.target.value.toLowerCase();syncControls();stageChanged();});
-for(const k of['glow','refl','pad'])$('#'+k).addEventListener('input',e=>{st.stage[k]=+e.target.value;outputs();stageChanged();});
+for(const k of['glow','refl','pad','sSize','sSoft','sLen','sDir'])$('#'+k).addEventListener('input',e=>{st.stage[k]=+e.target.value;if(k==='sLen')syncControls();else outputs();stageChanged();});
 $('#grad').addEventListener('change',e=>{st.stage.grad=e.target.checked;stageChanged();});
 $('#reflMode').addEventListener('change',e=>{st.stage.reflMode=e.target.value;syncControls();stageChanged();});
 $('#floorMode').addEventListener('change',e=>{st.stage.floorMode=e.target.value;stageChanged();});
@@ -459,6 +460,7 @@ function openExample(i){const ex=EXAMPLES[i];if(!ex)return;
   // example selects its existing history entry without overwriting the edits.
   const at=st.items.findIndex(it=>it.ref===ex.ref);
   const n=at>=0?at:addItem(ex.title,ex.ref,Object.assign({},DEF,ex.set),Object.assign({},STAGE_DEF,{frame:'1:1'},ex.preview));
+  if(at<0&&ex.crop)st.items[n].crop=Object.assign({},ex.crop);
   if(n!==st.cur)select(n);
   setView('box');
   window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}

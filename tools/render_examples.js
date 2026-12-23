@@ -7,7 +7,7 @@ const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const R = p => path.join(__dirname, '..', p);
 global.document = { createElement: () => createCanvas(1, 1) };
 const api = new Function(fs.readFileSync(R('src/js/core.js'), 'utf8') + '\n' + fs.readFileSync(R('src/js/engine.js'), 'utf8') +
-  '\nreturn {readSource,computeAlpha,buildObject,composite,runModel,runNet,f16toF32,DEF,STAGE_DEF};')();
+  '\nreturn {readSource,computeAlpha,buildObject,composite,cropCanvas,runModel,runNet,f16toF32,DEF,STAGE_DEF};')();
 const g = JSON.parse(fs.readFileSync(R('model/u2netp.graph.json')));
 const wb = fs.readFileSync(R('model/u2netp.f16.bin')), W = api.f16toF32(new Uint16Array(wb.buffer, wb.byteOffset, wb.length / 2));
 const net = { kind: 'cpu', S: 320, run: (x, S, tick) => api.runNet(g, W, { c: 3, h: S, w: S, d: x }, tick) };
@@ -38,7 +38,9 @@ async function renderSocial(ex) {
     await api.runModel(src, net);
     const obj = api.buildObject(src, api.computeAlpha(src, new Uint8Array(src.N), set), true, set);
     const look = Object.assign({}, api.STAGE_DEF, { frame: '1:1' }, ex.preview || {});
-    const out = api.composite(obj, look, SIZE), name = ex.file.replace(/\.[^.]+$/, '') + '.result.jpg';
+    let out = api.composite(obj, look, SIZE);
+    if (ex.crop) out = api.cropCanvas(out, ex.crop);
+    const name = ex.file.replace(/\.[^.]+$/, '') + '.result.jpg';
     fs.writeFileSync(R('examples/' + name), out.toBuffer('image/jpeg', 88));
     ex.result = name;
     console.log(`${name}  ${out.width}x${out.height}  ${((Date.now() - t) / 1000).toFixed(1)} s`);

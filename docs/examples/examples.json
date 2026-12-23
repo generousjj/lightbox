@@ -12,18 +12,23 @@
       "method": "model"
     },
     "preview": {
-      "backdrop": "black",
-      "grad": false,
-      "glow": 35,
-      "reflMode": "water",
-      "refl": 100,
+      "backdrop": "white",
+      "bgColor": "#e8e2d6",
+      "grad": true,
+      "glow": 65,
+      "sSize": 70,
+      "sSoft": 30,
+      "sLen": 45,
+      "floorMode": "contour",
+      "reflMode": "none",
+      "refl": 32,
       "pad": 19,
       "frame": "fit",
       "light": "custom",
       "lRound": 35,
-      "lAz": 65.79074716347657,
+      "lAz": 175.59397837775384,
       "lEl": 0,
-      "lStr": 36,
+      "lStr": 32,
       "lSoft": 70,
       "lSpec": 10,
       "lRim": 0,
@@ -79,9 +84,37 @@
       "method": "model"
     },
     "preview": {
-      "backdrop": "white",
-      "glow": 55
+      "backdrop": "custom",
+      "bgColor": "#d7dfe6",
+      "grad": false,
+      "glow": 55,
+      "floorMode": "contour",
+      "reflMode": "water",
+      "refl": 50,
+      "pad": 14,
+      "frame": "fit",
+      "light": "none",
+      "lRound": 35,
+      "lAz": 135,
+      "lEl": 55,
+      "lStr": 45,
+      "lSoft": 70,
+      "lSpec": 10,
+      "lRim": 0,
+      "lWarm": 0,
+      "lDepth": 35,
+      "wSize": 50,
+      "wAmp": 50,
+      "wSpread": 50,
+      "wChop": 30,
+      "wColor": "blue"
     },
-    "result": "duck.result.jpg"
+    "result": "duck.result.jpg",
+    "crop": {
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 0.7977190640703518
+    }
   }
 ]

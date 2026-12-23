@@ -126,6 +126,13 @@
         <label class="check"><input type="checkbox" id="grad"> Soft light falloff</label>
         <label class="slider"><span class="lab"><span id="floorLab">Floor glow</span> <output id="o-glow"></output></span>
           <input type="range" id="glow" min="0" max="100" step="1"></label>
+        <label class="slider"><span class="lab">Shadow size <output id="o-sSize"></output></span><input type="range" id="sSize" min="0" max="100" step="1">
+          <span class="ends"><span>Tight</span><span>Wide</span></span></label>
+        <label class="slider"><span class="lab">Shadow softness <output id="o-sSoft"></output></span><input type="range" id="sSoft" min="0" max="100" step="1"></label>
+        <label class="slider"><span class="lab">Cast shadow <output id="o-sLen"></output></span><input type="range" id="sLen" min="0" max="100" step="1">
+          <span class="ends"><span>Off</span><span>Long</span></span></label>
+        <label class="slider" id="sDirRow"><span class="lab">Cast direction <output id="o-sDir"></output></span><input type="range" id="sDir" min="0" max="360" step="1"></label>
+        <p class="note" id="sDirNote" hidden>The cast shadow falls away from the light set in the Light tool.</p>
         <label class="sel">Floor contact<select id="floorMode">
           <option value="contour">Follow bottom contour</option><option value="plane">Flat plane</option>
         </select></label>
