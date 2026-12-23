@@ -1602,8 +1602,9 @@ function render(){
     const shown=!st.cropMode&&it.crop?cropCanvas(out,it.crop):out;
     view.width=shown.width;view.height=shown.height;vctx.drawImage(shown,0,0);
     { /* letterbox bands: continue the backdrop (including its light falloff) behind the image, aligned to it */
-      const sr=stageEl.getBoundingClientRect(),vr=view.getBoundingClientRect(),k=vr.width/Math.max(1,shown.width),G=out._grad;
-      if(G&&vr.width){const offX=(!st.cropMode&&it.crop?it.crop.x*out.width:0),offY=(!st.cropMode&&it.crop?it.crop.y*out.height:0);
+      const hasLayout=typeof stageEl.getBoundingClientRect==='function'&&typeof view.getBoundingClientRect==='function';
+      const sr=hasLayout?stageEl.getBoundingClientRect():null,vr=hasLayout?view.getBoundingClientRect():null,k=vr?vr.width/Math.max(1,shown.width):1,G=out._grad;
+      if(G&&vr&&vr.width){const offX=(!st.cropMode&&it.crop?it.crop.x*out.width:0),offY=(!st.cropMode&&it.crop?it.crop.y*out.height:0);
         const x=vr.left-sr.left+(G.cx-offX)*k,y=vr.top-sr.top+(G.cy-offY)*k,R=G.R*k;
         stageEl.style.background=`radial-gradient(circle ${R.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px, ${G.stops[0]} 0%, ${G.stops[1]} 55%, ${G.stops[2]} 100%)`;}
       else stageEl.style.background=out._bg;}

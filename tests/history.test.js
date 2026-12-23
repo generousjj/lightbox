@@ -72,7 +72,8 @@ async function ready(){
   assert.equal(current().stage.light,'soft');assert.equal(current().stage.frame,'1:1');assert.equal(current().stage.size,'native');
   control('reflMode','glossy','change');control('refl',76);
   run('openExample(0)');await ready();
-  assert.equal(current().stage.reflMode,'water');assert.equal(current().stage.wAmp,100);assert.equal(current().stage.frame,'fit');
+  // the first example's own preset is applied (read from the manifest, so retuning an example doesn't break this)
+  assert.equal(current().stage.reflMode,manifest[0].preview.reflMode);assert.equal(current().stage.wAmp,manifest[0].preview.wAmp);assert.equal(current().stage.frame,manifest[0].preview.frame);
   run('openExample(1)');await ready();
   assert.equal(current().stage.reflMode,'glossy');assert.equal(current().stage.refl,76);
   // A stale decode cannot overwrite a later selection or change its settings.
