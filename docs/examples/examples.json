@@ -51,7 +51,8 @@
       "y": 0,
       "w": 0.9472307872448382,
       "h": 0.8179178867360288
-    }
+    },
+    "resultFit": "cover"
   },
   {
     "title": "Retro trim phone",
@@ -67,7 +68,15 @@
     },
     "preview": {
       "backdrop": "black",
+      "bgColor": "#e8e2d6",
+      "grad": false,
+      "floorMode": "contour",
+      "reflMode": "glossy",
+      "refl": 35,
+      "pad": 14,
+      "frame": "1:1",
       "light": "soft",
+      "lRound": 35,
       "lAz": 135,
       "lEl": 55,
       "lStr": 45,
@@ -76,8 +85,11 @@
       "lRim": 0,
       "lWarm": 0,
       "lDepth": 35,
-      "reflMode": "glossy",
-      "refl": 35,
+      "wSize": 50,
+      "wAmp": 50,
+      "wSpread": 50,
+      "wChop": 30,
+      "wColor": "clear",
       "shType": "soft",
       "shOpacity": 60,
       "shBlur": 40,
@@ -88,7 +100,16 @@
       "shMatch": true,
       "shColor": ""
     },
-    "result": "phone.result.jpg"
+    "result": "phone.result.jpg",
+    "crop": {
+      "x": 0.09419233452950558,
+      "y": 0,
+      "w": 0.8280066287878789,
+      "h": 0.8280066287878789
+    },
+    "beforeFit": "contain",
+    "beforeBg": "#ffffff",
+    "beforePad": 6
   },
   {
     "title": "Rubber duck on a laptop",

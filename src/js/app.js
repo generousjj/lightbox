@@ -474,6 +474,8 @@ async function loadExamples(){
   catch(e){return[];}
 }
 let EXAMPLES=[];
+/* an example's original photo: fills its tile by default; 'contain' shows the whole photo with padding on a background */
+const beforeStyle=ex=>ex.beforeFit==='contain'?`width:100%;height:100%;object-fit:contain;box-sizing:border-box;padding:${ex.beforePad??0}%`:'width:100%;height:100%;object-fit:cover';
 const link=(href,text)=>{const a=document.createElement('a');a.href=href;a.textContent=text;a.rel='noopener';a.target='_blank';return a;};
 function creditInto(el,e){el.append('“');el.append(link(e.source,e.origTitle||e.title));el.append('” by ');el.append(link(e.authorUrl,e.author));el.append(', ');el.append(link(e.licenseUrl,e.license));}
 function openExample(i){const ex=EXAMPLES[i];if(!ex)return;
@@ -490,16 +492,16 @@ async function buildExamples(){
   const cr=$('#credits');cr.textContent='';if(EXAMPLES.length){cr.append('Example photos: ');EXAMPLES.forEach((e,i)=>{if(i)cr.append('; ');creditInto(cr,e);});cr.append('. Shown cut out and relit by this tool.');}
   if(!EXAMPLES.length){$('.examples').hidden=true;return;}
   const cards=EXAMPLES.map((ex,i)=>{
-    const t=document.createElement('button');t.type='button';t.setAttribute('aria-label',`Try example: ${ex.title}`);const im=document.createElement('img');im.src=ex.ref;im.alt='';t.append(im);
+    const t=document.createElement('button');t.type='button';t.setAttribute('aria-label',`Try example: ${ex.title}`);const im=document.createElement('img');im.src=ex.ref;im.alt='';im.style.cssText=beforeStyle(ex);if(ex.beforeBg)t.style.background=ex.beforeBg;t.append(im);
     t.addEventListener('click',()=>openExample(i));tries.append(t);
     const card=document.createElement('div');card.className='ex';
     const btn=document.createElement('button');btn.className='ex-open';btn.type='button';btn.setAttribute('aria-label',`Open example: ${ex.title}`);
     const pair=document.createElement('div');pair.className='pair';const a=document.createElement('div'),b=document.createElement('div');pair.append(a,b);
-    const ai=document.createElement('img');ai.src=ex.ref;ai.alt='';ai.style.cssText='width:100%;height:100%;object-fit:cover';a.append(ai);
+    const ai=document.createElement('img');ai.src=ex.ref;ai.alt='';ai.style.cssText=beforeStyle(ex);if(ex.beforeBg)a.style.background=ex.beforeBg;a.append(ai);
     const h=document.createElement('h3');h.textContent=ex.title;const p=document.createElement('p');p.className='credit';creditInto(p,ex);
     btn.append(pair,h);card.append(btn,p);grid.append(card);btn.addEventListener('click',()=>openExample(i));return b;});
   EXAMPLES.forEach((ex,i)=>{if(!ex.resultRef)return;const look=Object.assign({},STAGE_DEF,ex.preview||{}),im=document.createElement('img');
-    im.src=ex.resultRef;im.alt=`${ex.title} as a lightbox shot`;im.style.cssText='width:100%;height:100%;object-fit:contain';
+    im.src=ex.resultRef;im.alt=`${ex.title} as a lightbox shot`;im.style.cssText=`width:100%;height:100%;object-fit:${ex.resultFit==='cover'?'cover':'contain'}`;
     cards[i].style.background=backdropInfo(look).hex;cards[i].append(im);});
   if(EXAMPLES.every(ex=>ex.resultRef))return;   // all pre-rendered: the model isn't needed until a photo is opened
   await wait(400);while(st.busy)await wait(200);
