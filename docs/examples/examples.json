@@ -22,8 +22,8 @@
       "frame": "fit",
       "light": "custom",
       "lRound": 35,
-      "lAz": 175.59397837775384,
-      "lEl": 0,
+      "lAz": 76.48772084182849,
+      "lEl": 14.533388689384243,
       "lStr": 32,
       "lSoft": 70,
       "lSpec": 10,
@@ -40,12 +40,18 @@
       "shBlur": 45,
       "shLen": 50,
       "shMatch": true,
-      "shAngle": 0,
+      "shAngle": 76,
       "shSize": 40,
       "shDist": 20,
       "shColor": ""
     },
-    "result": "apple.result.jpg"
+    "result": "apple.result.jpg",
+    "crop": {
+      "x": 0.05116245787960397,
+      "y": 0,
+      "w": 0.9472307872448382,
+      "h": 0.8179178867360288
+    }
   },
   {
     "title": "Retro trim phone",
