@@ -49,13 +49,12 @@ function syncControls(){
   for(const k of['despill','fill','stray','clean','glass','fine'])$('#'+k).checked=!!s[k];$('#smart').checked=s.smart!==false;
   $('#glassRow').hidden=!s.glass;
   $$('#backdrop button').forEach(b=>b.setAttribute('aria-checked',b.dataset.b===g.backdrop));
-  $('#grad').checked=g.grad;for(const k of['glow','refl','pad','sSize','sSoft','sLen','sDir'])$('#'+k).value=g[k]??STAGE_DEF[k];
-  {const lit=g.light&&g.light!=='none',on=(g.sLen??0)>0;$('#sDirRow').hidden=!on||lit;$('#sDirNote').hidden=!on||!lit;}
+  $('#grad').checked=g.grad;for(const k of['refl','pad'])$('#'+k).value=g[k];shadowUI(g);
   $('#frame').value=g.frame;$('#size').value=g.size;$('#reflMode').value=g.reflMode||'none';$('#floorMode').value=g.floorMode||'contour';
   $('#reflRow').hidden=!g.reflMode||g.reflMode==='none';$('#waterRow').hidden=g.reflMode!=='water';$('#wColor').value=g.wColor||'clear';
   $('#light').value=g.light||'none';$('#lightRow').hidden=!g.light||g.light==='none';
   for(const k of LKEYS.concat(WKEYS))$('#'+k).value=g[k];drawPad();
-  const BD=backdropInfo(g);$('#floorLab').textContent=BD.light?'Floor shadow':'Floor glow';stageEl.style.background=g.grad?BD.stops[2]:BD.hex;
+  const BD=backdropInfo(g);stageEl.style.background=g.grad?BD.stops[2]:BD.hex;
   $('#colorRow').hidden=g.backdrop!=='custom';$('#bgColor').value=g.bgColor||'#e8e2d6';
   $$('#swatches button').forEach(b=>b.setAttribute('aria-pressed',g.backdrop==='custom'&&b.dataset.c===(g.bgColor||'').toLowerCase()));
   $('#save').disabled=!it;$('#saveAll').hidden=st.items.length<2;$('#saveAll').textContent=TOUCH&&CAN_SHARE?`Save all ${st.items.length}`:`Save all ${st.items.length} as ZIP`;
@@ -67,7 +66,7 @@ function outputs(){
   const s=curSet(),g=st.stage;
   $('#o-sens').textContent=s.sens>0?'+'+s.sens:s.sens;$('#o-shadow').textContent=s.shadow+'%';$('#o-glassAmt').textContent=s.glassAmt+'%';
   $('#o-snap').textContent=s.snap||'Off';$('#o-shrink').textContent=s.shrink?s.shrink+' px':'Off';$('#o-feather').textContent=s.feather?s.feather+' px':'Off';
-  $('#o-glow').textContent=g.glow?g.glow+'%':'Off';$('#o-sSize').textContent=(g.sSize??35)+'%';$('#o-sSoft').textContent=(g.sSoft??30)+'%';$('#o-sLen').textContent=(g.sLen??0)?g.sLen+'%':'Off';$('#o-sDir').textContent=(g.sDir??30)+'°';$('#o-refl').textContent=g.refl+'%';$('#o-pad').textContent=g.pad+'%';
+  shadowOutputs(g);
   $('#o-brush').textContent=$('#brush').value+' px';
   for(const k of LKEYS.concat(WKEYS))$('#o-'+k).textContent=k==='lWarm'?(g[k]>0?'+'+g[k]:g[k]):g[k]+'%';
 }
@@ -78,7 +77,28 @@ for(const k of['despill','fill','stray','clean','glass','smart','fine'])$('#'+k)
 $$('#backdrop button').forEach(b=>b.addEventListener('click',()=>{st.stage.backdrop=b.dataset.b;syncControls();stageChanged();}));
 $$('#swatches button').forEach(b=>b.addEventListener('click',()=>{st.stage.backdrop='custom';st.stage.bgColor=b.dataset.c;syncControls();stageChanged();}));
 $('#bgColor').addEventListener('input',e=>{st.stage.backdrop='custom';st.stage.bgColor=e.target.value.toLowerCase();syncControls();stageChanged();});
-for(const k of['glow','refl','pad','sSize','sSoft','sLen','sDir'])$('#'+k).addEventListener('input',e=>{st.stage[k]=+e.target.value;if(k==='sLen')syncControls();else outputs();stageChanged();});
+for(const k of['refl','pad'])$('#'+k).addEventListener('input',e=>{st.stage[k]=+e.target.value;outputs();stageChanged();});
+/* shadow (Light tool): one type at a time, only the controls that type uses */
+const SH_KEYS=['shOpacity','shBlur','shSize','shDist','shLen','shAngle'];
+function shadowFull(g){const sp=shadowSpec(g);return{shType:sp.type,shOpacity:Math.round(sp.opacity*100),shBlur:Math.round(sp.blur*100),shSize:Math.round(sp.size*100),
+  shDist:Math.round(sp.dist*100),shLen:Math.round(sp.len*100),shAngle:Math.round(sp.angle),shMatch:sp.match,shColor:sp.color};}
+function ensureShadow(){if(st.stage.shType==null)Object.assign(st.stage,shadowFull(st.stage));}   // pin values once edited
+function shadowOutputs(g){const f=shadowFull(g);
+  for(const k of['shOpacity','shBlur','shSize','shDist','shLen'])$('#o-'+k).textContent=f[k]+'%';
+  $('#o-shAngle').innerHTML=`<span class="dirarrow" style="transform:rotate(${f.shAngle}deg)">→</span> ${f.shAngle}°`;}
+function shadowUI(g){const f=shadowFull(g),lit=g.light&&g.light!=='none';
+  $$('#shType button').forEach(b=>b.setAttribute('aria-checked',b.dataset.t===f.shType));
+  $('#shControls').hidden=f.shType==='none';
+  $$('#shControls [data-for]').forEach(el=>{el.hidden=!el.dataset.for.split(' ').includes(f.shType);});
+  $('#shMatchRow').hidden=f.shType!=='cast'||!lit;$('#shMatch').checked=f.shMatch;
+  if(f.shType==='cast'&&lit&&f.shMatch)$('#shAngleRow').hidden=true;
+  for(const k of SH_KEYS)$('#'+k).value=f[k];
+  const auto=!f.shColor;$('#shAuto').checked=auto;$('#shColor').disabled=auto;if(!auto)$('#shColor').value=f.shColor;}
+$$('#shType button').forEach(b=>b.addEventListener('click',()=>{ensureShadow();st.stage.shType=b.dataset.t;syncControls();stageChanged();}));
+for(const k of SH_KEYS)$('#'+k).addEventListener('input',e=>{ensureShadow();st.stage[k]=+e.target.value;outputs();stageChanged();});
+$('#shMatch').addEventListener('change',e=>{ensureShadow();st.stage.shMatch=e.target.checked;syncControls();stageChanged();});
+$('#shAuto').addEventListener('change',e=>{ensureShadow();st.stage.shColor=e.target.checked?'':($('#shColor').value||'#000000');syncControls();stageChanged();});
+$('#shColor').addEventListener('input',e=>{ensureShadow();st.stage.shColor=e.target.value;$('#shAuto').checked=false;stageChanged();});
 $('#grad').addEventListener('change',e=>{st.stage.grad=e.target.checked;stageChanged();});
 $('#reflMode').addEventListener('change',e=>{st.stage.reflMode=e.target.value;syncControls();stageChanged();});
 $('#floorMode').addEventListener('change',e=>{st.stage.floorMode=e.target.value;stageChanged();});
@@ -152,7 +172,7 @@ function updateHint(){
     depth:'The surface smart lighting uses: color shows which way each point faces. Roundness changes how domed it is.',
     photo:st.tool?'Paint roughly to keep (amber) or remove (blue). When you lift, marks snap to edges; dimmed areas are removed.':'Dimmed areas will be removed. Pick Keep or Remove to paint corrections.'}[st.view];
   else h={cutout:'How the object is separated from its background.',backdrop:'The lightbox color and the floor under the object.',
-    light:'Relight the object. The Depth view shows the surface it uses.',reflect:'A floor reflection under the object.',
+    light:'Relight the object and set its shadow. The Depth view shows the surface lighting uses.',reflect:'A floor reflection under the object.',
     frame:'Shape, margin and crop of the saved image.'}[activeTool]||'';
   $('#hint').textContent=h;
 }

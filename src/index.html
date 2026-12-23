@@ -15,27 +15,27 @@
   <header class="topbar">
     <div class="brand"><svg class="mark" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <radialGradient id="spot" cx="32" cy="27" r="30" gradientUnits="userSpaceOnUse">
+    <radialGradient id="lg-spot" cx="32" cy="27" r="30" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#2b2b2b"/><stop offset="0.55" stop-color="#0d0d0d"/><stop offset="1" stop-color="#000"/>
     </radialGradient>
-    <linearGradient id="fadeL" x1="0" y1="36" x2="0" y2="52" gradientUnits="userSpaceOnUse">
+    <linearGradient id="lg-fadeL" x1="0" y1="36" x2="0" y2="52" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#d9d4cc" stop-opacity="0.5"/><stop offset="1" stop-color="#d9d4cc" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="fadeR" x1="0" y1="36" x2="0" y2="52" gradientUnits="userSpaceOnUse">
+    <linearGradient id="lg-fadeR" x1="0" y1="36" x2="0" y2="52" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#9c968e" stop-opacity="0.5"/><stop offset="1" stop-color="#9c968e" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="40" gradientUnits="userSpaceOnUse">
+    <linearGradient id="lg-beam" x1="0" y1="0" x2="0" y2="40" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#fff" stop-opacity="0.16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
-    <radialGradient id="glow" cx="32" cy="41" r="15" gradientTransform="matrix(1 0 0 0.22 0 31.98)" gradientUnits="userSpaceOnUse">
+    <radialGradient id="lg-glow" cx="32" cy="41" r="15" gradientTransform="matrix(1 0 0 0.22 0 31.98)" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#fff" stop-opacity="0.35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <rect width="64" height="64" rx="14" fill="url(#spot)"/>
-  <path d="M25 0 L39 0 L49 38 L15 38Z" fill="url(#beam)"/>
-  <ellipse cx="32" cy="41" rx="15" ry="3.3" fill="url(#glow)"/>
-  <path d="M20.7 36 L32 42.5 L32 55 L20.7 48.5Z" fill="url(#fadeL)"/>
-  <path d="M32 42.5 L43.3 36 L43.3 48.5 L32 55Z" fill="url(#fadeR)"/>
+  <rect width="64" height="64" rx="14" fill="url(#lg-spot)"/>
+  <path d="M25 0 L39 0 L49 38 L15 38Z" fill="url(#lg-beam)"/>
+  <ellipse cx="32" cy="41" rx="15" ry="3.3" fill="url(#lg-glow)"/>
+  <path d="M20.7 36 L32 42.5 L32 55 L20.7 48.5Z" fill="url(#lg-fadeL)"/>
+  <path d="M32 42.5 L43.3 36 L43.3 48.5 L32 55Z" fill="url(#lg-fadeR)"/>
   <path d="M32 17.5 L43.3 24 L32 30.5 L20.7 24Z" fill="#ffffff"/>
   <path d="M20.7 24 L32 30.5 L32 42.5 L20.7 36Z" fill="#d9d4cc"/>
   <path d="M32 30.5 L43.3 24 L43.3 36 L32 42.5Z" fill="#9c968e"/>
@@ -124,15 +124,6 @@
           <label class="picker">Custom<input type="color" id="bgColor" value="#e8e2d6"></label>
         </div>
         <label class="check"><input type="checkbox" id="grad"> Soft light falloff</label>
-        <label class="slider"><span class="lab"><span id="floorLab">Floor glow</span> <output id="o-glow"></output></span>
-          <input type="range" id="glow" min="0" max="100" step="1"></label>
-        <label class="slider"><span class="lab">Shadow size <output id="o-sSize"></output></span><input type="range" id="sSize" min="0" max="100" step="1">
-          <span class="ends"><span>Tight</span><span>Wide</span></span></label>
-        <label class="slider"><span class="lab">Shadow softness <output id="o-sSoft"></output></span><input type="range" id="sSoft" min="0" max="100" step="1"></label>
-        <label class="slider"><span class="lab">Cast shadow <output id="o-sLen"></output></span><input type="range" id="sLen" min="0" max="100" step="1">
-          <span class="ends"><span>Off</span><span>Long</span></span></label>
-        <label class="slider" id="sDirRow"><span class="lab">Cast direction <output id="o-sDir"></output></span><input type="range" id="sDir" min="0" max="360" step="1"></label>
-        <p class="note" id="sDirNote" hidden>The cast shadow falls away from the light set in the Light tool.</p>
         <label class="sel">Floor contact<select id="floorMode">
           <option value="contour">Follow bottom contour</option><option value="plane">Flat plane</option>
         </select></label>
@@ -156,6 +147,23 @@
           <label class="slider"><span class="lab">Roundness <output id="o-lRound"></output></span><input type="range" id="lRound" min="0" max="100" step="1">
             <span class="ends"><span>Boxy</span><span>Round</span></span></label>
           </details>
+        </div>
+        <div class="subsec" id="shadowSec">
+          <h3 class="sub">Shadow</h3>
+          <div class="seg four" id="shType" role="radiogroup" aria-label="Shadow type">
+            <button role="radio" data-t="none">None</button><button role="radio" data-t="soft">Soft</button>
+            <button role="radio" data-t="drop">Drop</button><button role="radio" data-t="cast">Cast</button>
+          </div>
+          <div id="shControls">
+            <label class="slider"><span class="lab">Opacity <output id="o-shOpacity"></output></span><input type="range" id="shOpacity" min="0" max="100" step="1"></label>
+            <label class="slider"><span class="lab">Blur <output id="o-shBlur"></output></span><input type="range" id="shBlur" min="0" max="100" step="1"></label>
+            <label class="slider" data-for="soft"><span class="lab">Spread <output id="o-shSize"></output></span><input type="range" id="shSize" min="0" max="100" step="1"></label>
+            <label class="slider" data-for="drop"><span class="lab">Distance <output id="o-shDist"></output></span><input type="range" id="shDist" min="0" max="100" step="1"></label>
+            <label class="slider" data-for="cast"><span class="lab">Length <output id="o-shLen"></output></span><input type="range" id="shLen" min="0" max="100" step="1"></label>
+            <label class="check" data-for="cast" id="shMatchRow"><input type="checkbox" id="shMatch"> Follow the light’s direction</label>
+            <label class="slider" data-for="drop cast" id="shAngleRow"><span class="lab">Direction <output id="o-shAngle"></output></span><input type="range" id="shAngle" min="0" max="359" step="1"></label>
+            <div class="colorrow"><label class="check"><input type="checkbox" id="shAuto"> Automatic color</label><label class="picker">Color<input type="color" id="shColor" value="#000000"></label></div>
+          </div>
         </div>
       </section>
       <section class="tool" id="tool-reflect" data-tool="reflect" role="tabpanel" aria-labelledby="tab-reflect" hidden>

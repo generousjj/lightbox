@@ -15,10 +15,6 @@
       "backdrop": "white",
       "bgColor": "#e8e2d6",
       "grad": true,
-      "glow": 65,
-      "sSize": 70,
-      "sSoft": 30,
-      "sLen": 45,
       "floorMode": "contour",
       "reflMode": "none",
       "refl": 32,
@@ -38,7 +34,16 @@
       "wAmp": 100,
       "wSpread": 50,
       "wChop": 68,
-      "wColor": "dark"
+      "wColor": "dark",
+      "shType": "cast",
+      "shOpacity": 60,
+      "shBlur": 45,
+      "shLen": 50,
+      "shMatch": true,
+      "shAngle": 0,
+      "shSize": 40,
+      "shDist": 20,
+      "shColor": ""
     },
     "result": "apple.result.jpg"
   },
@@ -56,7 +61,6 @@
     },
     "preview": {
       "backdrop": "black",
-      "glow": 45,
       "light": "soft",
       "lAz": 135,
       "lEl": 55,
@@ -67,7 +71,16 @@
       "lWarm": 0,
       "lDepth": 35,
       "reflMode": "glossy",
-      "refl": 35
+      "refl": 35,
+      "shType": "soft",
+      "shOpacity": 60,
+      "shBlur": 40,
+      "shSize": 40,
+      "shDist": 20,
+      "shLen": 40,
+      "shAngle": 15,
+      "shMatch": true,
+      "shColor": ""
     },
     "result": "phone.result.jpg"
   },
@@ -87,7 +100,6 @@
       "backdrop": "custom",
       "bgColor": "#d7dfe6",
       "grad": false,
-      "glow": 55,
       "floorMode": "contour",
       "reflMode": "water",
       "refl": 50,
@@ -107,7 +119,16 @@
       "wAmp": 50,
       "wSpread": 50,
       "wChop": 30,
-      "wColor": "blue"
+      "wColor": "blue",
+      "shType": "soft",
+      "shOpacity": 50,
+      "shBlur": 40,
+      "shSize": 40,
+      "shDist": 20,
+      "shLen": 40,
+      "shAngle": 15,
+      "shMatch": true,
+      "shColor": ""
     },
     "result": "duck.result.jpg",
     "crop": {

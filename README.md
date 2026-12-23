@@ -6,7 +6,7 @@ Turn photos of objects into clean black or white lightbox shots, in your browser
 
 **[lightbox.judestjohn.com](https://lightbox.judestjohn.com)**
 
-![A green retro telephone photographed on white (left) and the same photo turned into a black lightbox shot with soft studio light and a glossy floor, made by this tool (right)](docs/social-103a99bd9b.png)
+![A green retro telephone photographed on white (left) and the same photo turned into a black lightbox shot with soft studio light and a glossy floor, made by this tool (right)](docs/social-839d88473a.png)
 
 <sub>Photo: [“5296 WDYBT trim phone green”](https://www.flickr.com/photos/wheredidyoubuythatcom/3830520932) by [WhereDidYouBuyThat.com](https://www.flickr.com/photos/wheredidyoubuythatcom/), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/); right side cut out and relit by Virtual Lightbox.</sub>
 
@@ -18,7 +18,7 @@ A small trained segmentation network finds the object, a color-guided filter sna
 - **Smart brush.** Paint roughly: Keep and Remove marks learn the colors you painted, spread to the edges of that part, and ignore spill onto the other side. Where there's no color difference to follow, marks snap to nearby edges. Exact mode, undo and keyboard shortcuts included.
 - **Glass and clear parts.** Estimates the backdrop behind the object and keeps only what differs from it, so acrylic and glass read correctly on black or white.
 - **Smart lighting.** Relight the object with presets (soft studio, top, side, dramatic, rim) or aim a key light on a sphere and set strength, softness, shine, rim light, warmth, depth shading and roundness. A Depth view shows the estimated surface.
-- **Lightbox looks.** Black, white or any backdrop color (swatches plus a picker; light colors get a tinted floor shadow, dark ones a glow), soft light falloff, a floor shadow or glow that follows the object's contact line (and falls away from the light), and glossy, mirror or water reflections mirrored about each part's own floor line. Water has ripple size, strength, spread, choppiness and color.
+- **Lightbox looks.** Black, white or any backdrop color (swatches plus a picker; light colors get a tinted floor shadow, dark ones a glow), soft light falloff, shadows modeled like a shadow editor (Soft, Drop or Cast, with opacity, blur, direction and length; Cast can follow the light), with automatic color: a shadow on light backdrops, a glow on dark ones, and glossy, mirror or water reflections mirrored about each part's own floor line. Water has ripple size, strength, spread, choppiness and color.
 - **Frame and crop.** Fit, 1:1, 4:5, 3:2 or 16:9, margin, and a draggable crop per photo.
 - **iPhone photos.** HEIC/HEIF files open directly: Safari decodes them natively; other browsers convert them to JPEG locally with a converter that loads only when needed.
 - **Batches.** Open several photos, edit their looks independently, return to each photo’s saved settings, and export them all as a ZIP of PNGs. Examples open with their original presets; reopening an edited example restores its edits.
