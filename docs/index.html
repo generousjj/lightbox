@@ -378,9 +378,6 @@ h3.sub{font-size:.95rem;font-weight:720;margin:0 0 10px}
           <label class="picker">Custom<input type="color" id="bgColor" value="#e8e2d6"></label>
         </div>
         <label class="check"><input type="checkbox" id="grad"> Soft light falloff</label>
-        <label class="sel">Floor contact<select id="floorMode">
-          <option value="contour">Follow bottom contour</option><option value="plane">Flat plane</option>
-        </select></label>
       </section>
       <section class="tool" id="tool-light" data-tool="light" role="tabpanel" aria-labelledby="tab-light" hidden>
         <label class="sel">Lighting<select id="light">
@@ -420,6 +417,9 @@ h3.sub{font-size:.95rem;font-weight:720;margin:0 0 10px}
             <div class="colorrow"><label class="check"><input type="checkbox" id="shAuto"> Automatic color</label><label class="picker">Color<input type="color" id="shColor" value="#000000"></label></div>
           </div>
         </div>
+        <label class="sel">Floor contact<select id="floorMode">
+          <option value="contour">Follow bottom contour</option><option value="plane">Flat plane</option>
+        </select></label>
       </section>
       <section class="tool" id="tool-reflect" data-tool="reflect" role="tabpanel" aria-labelledby="tab-reflect" hidden>
         <label class="sel">Reflection<select id="reflMode">
@@ -1631,8 +1631,8 @@ function updateHint(){
   else if(activeTool==='fix'||st.view!=='box')h={box:'Pick Keep or Remove, then paint on the photo.',mask:'White is kept, black is removed, grey is a soft edge.',
     depth:'The surface smart lighting uses: color shows which way each point faces. Roundness changes how domed it is.',
     photo:st.tool?'Paint roughly to keep (amber) or remove (blue). When you lift, marks snap to edges; dimmed areas are removed.':'Dimmed areas will be removed. Pick Keep or Remove to paint corrections.'}[st.view];
-  else h={cutout:'How the object is separated from its background.',backdrop:'The lightbox color and the floor under the object.',
-    light:'Relight the object and set its shadow. The Depth view shows the surface lighting uses.',reflect:'A floor reflection under the object.',
+  else h={cutout:'How the object is separated from its background.',backdrop:'The lightbox color and light falloff.',
+    light:'Relight the object, set its shadow and floor contact. The Depth view shows the surface lighting uses.',reflect:'A floor reflection under the object.',
     frame:'Shape, margin and crop of the saved image.'}[activeTool]||'';
   $('#hint').textContent=h;
 }

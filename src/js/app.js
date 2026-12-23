@@ -173,8 +173,8 @@ function updateHint(){
   else if(activeTool==='fix'||st.view!=='box')h={box:'Pick Keep or Remove, then paint on the photo.',mask:'White is kept, black is removed, grey is a soft edge.',
     depth:'The surface smart lighting uses: color shows which way each point faces. Roundness changes how domed it is.',
     photo:st.tool?'Paint roughly to keep (amber) or remove (blue). When you lift, marks snap to edges; dimmed areas are removed.':'Dimmed areas will be removed. Pick Keep or Remove to paint corrections.'}[st.view];
-  else h={cutout:'How the object is separated from its background.',backdrop:'The lightbox color and the floor under the object.',
-    light:'Relight the object and set its shadow. The Depth view shows the surface lighting uses.',reflect:'A floor reflection under the object.',
+  else h={cutout:'How the object is separated from its background.',backdrop:'The lightbox color and light falloff.',
+    light:'Relight the object, set its shadow and floor contact. The Depth view shows the surface lighting uses.',reflect:'A floor reflection under the object.',
     frame:'Shape, margin and crop of the saved image.'}[activeTool]||'';
   $('#hint').textContent=h;
 }
