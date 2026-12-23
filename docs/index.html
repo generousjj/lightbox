@@ -201,13 +201,59 @@ details.fine[open] summary{color:var(--ink)}
 .sharebox{margin-top:12px}
 .sharebox .note{margin-top:6px}
 
+/* ===== Editor layout: top bar · tool rail · one tool's panel · canvas ===== */
+.editor{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:560px;background:var(--bg)}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.topbar .brand{display:flex;align-items:center;gap:10px;margin:0;min-width:0}
+.topbar .brand .mark{width:30px;height:auto;border-radius:22%;flex:none}
+.topbar h1{font-size:1.05rem;font-stretch:115%;font-weight:760;margin:0;line-height:1;white-space:nowrap}
+.topactions{display:flex;align-items:center;gap:8px;min-width:0}
+.topactions .status{margin:0 4px 0 0;font-size:13px;color:var(--muted);max-width:34ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topactions .btn{padding:7px 14px}
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:78px 320px minmax(0,1fr);grid-template-areas:"rail panel canvas"}
+.rail{grid-area:rail;display:flex;flex-direction:column;gap:4px;padding:10px 6px;border-right:1px solid var(--line);background:var(--panel);overflow:auto}
+.railbtn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 4px;border-radius:8px;color:var(--muted);font-size:11.5px;font-weight:650;text-align:center}
+.railbtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.railbtn:hover{color:var(--ink);background:var(--bg)}
+.railbtn[aria-selected="true"]{color:var(--ink);background:var(--bg);box-shadow:inset 3px 0 0 var(--accent)}
+.railbtn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.panel{grid-area:panel;border:0;border-right:1px solid var(--line);border-radius:0;padding:16px 18px 28px;overflow:auto;background:var(--panel)}
+.panelhead h2{font-size:1.15rem;font-stretch:112%;font-weight:730;margin:0 0 4px}
+.panelhead .hint{font-size:13px;color:var(--muted);margin:0 0 12px}
+.tool>.note:first-child{margin-top:0}
+.tool details.adv{border-top:1px dashed var(--line)}
+.canvaswrap{grid-area:canvas;display:flex;flex-direction:column;min-height:0;padding:12px 16px}
+.canvaswrap .viewbar{margin-bottom:8px}
+.canvaswrap .stage{flex:1;min-height:0;aspect-ratio:auto;max-height:none}
+.canvaswrap .strip{padding:8px 2px 0}
+.canvaswrap .sharebox,.canvaswrap .fallback{margin-top:10px}
+.canvaswrap .fallback img{max-height:30vh;width:auto;max-width:100%}
+@media (max-width:900px){
+  .editor{min-height:0}
+  .topbar{padding:8px 12px}
+  .workspace{display:flex;flex-direction:column}
+  .canvaswrap{order:1;flex:0 0 auto;height:47dvh;padding:8px 10px 6px}
+  .panel{order:2;flex:1;min-height:0;border-right:0;border-top:1px solid var(--line);padding:12px 16px 16px}
+  .panelhead h2{font-size:1rem}
+  .rail{order:3;flex-direction:row;justify-content:space-around;gap:0;border-right:0;border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom,0px));overflow:visible}
+  .railbtn{flex:1;padding:6px 0;font-size:10.5px}
+  .railbtn svg{width:22px;height:22px}
+  .railbtn[aria-selected="true"]{box-shadow:inset 0 3px 0 var(--accent)}
+  .canvaswrap .viewbar{margin-bottom:6px}
+  .canvaswrap .tab{padding:3px 10px;font-size:13px}
+  .tile .pick,.addtile{width:56px;height:44px}
+  .empty{gap:6px;padding:12px}
+  .empty .small:last-child{display:none}
+  .tries button{width:72px;height:54px}
+}
+@media (max-width:520px){.topbar h1{display:none}.topactions .status{max-width:38vw;font-size:12px}}
+
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="bar">
-      <div class="brand"><svg class="mark" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<div class="editor" id="editor">
+  <header class="topbar">
+    <div class="brand"><svg class="mark" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
     <radialGradient id="spot" cx="32" cy="27" r="30" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#2b2b2b"/><stop offset="0.55" stop-color="#0d0d0d"/><stop offset="1" stop-color="#000"/>
@@ -234,42 +280,26 @@ details.fine[open] summary{color:var(--ink)}
   <path d="M20.7 24 L32 30.5 L32 42.5 L20.7 36Z" fill="#d9d4cc"/>
   <path d="M32 30.5 L43.3 24 L43.3 36 L32 42.5Z" fill="#9c968e"/>
 </svg><h1>Virtual lightbox</h1></div>
+    <div class="topactions">
+      <span class="status" id="status" aria-live="polite"></span>
+      <button class="btn" id="saveAll" hidden>Save all</button>
+      <button class="btn primary" id="save" disabled>Save</button>
       <nav class="toplinks" id="toplinks" aria-label="Project links"></nav>
     </div>
-    <p class="lede">Turn photos of objects into clean black or white lightbox shots. A small trained network finds the object and the edges are snapped to your original pixels. Nothing is generated, and your photos never leave this device.</p>
   </header>
-
-  <main class="app">
-    <section class="stagewrap" aria-label="Preview">
-      <div class="viewbar">
-        <div role="tablist" aria-label="Preview mode" class="tabs">
-          <button class="tab" role="tab" data-view="box" aria-selected="true">Lightbox</button>
-          <button class="tab" role="tab" data-view="photo" aria-selected="false">Photo</button>
-          <button class="tab" role="tab" data-view="mask" aria-selected="false">Mask</button>
-          <button class="tab" role="tab" data-view="depth" aria-selected="false">Depth</button>
-        </div>
-        <span class="status" id="status" aria-live="polite"></span>
-      </div>
-      <div class="stage" id="stage">
-        <canvas id="view" role="img" aria-label="Preview"></canvas>
-        <div class="crop" id="crop" hidden><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div>
-        <div class="empty" id="empty">
-          <p class="big">Drop photos of your objects</p>
-          <label class="btn primary">Choose photos<input type="file" id="fileEmpty" accept="image/*" multiple hidden></label>
-          <p class="small">or start with an example</p>
-          <div class="tries" id="tries"></div>
-          <p class="small">You can also paste an image. Everything runs on your device.</p>
-        </div>
-        <div class="drop">Drop to add photos</div>
-      </div>
-      <div class="strip" id="strip" hidden aria-label="Photos"></div>
-      <p class="stagehint" id="hint"></p>
-    </section>
-
-    <aside class="panel" aria-label="Controls">
-      <section class="group">
-        <h2>Cutout</h2>
-        <p class="note">Paint roughly over anything the cutout got wrong; the smart brush snaps your marks to edges.</p>
+  <div class="workspace">
+    <nav class="rail" id="rail" role="tablist" aria-label="Tools">
+      <button class="railbtn" role="tab" id="tab-fix" data-tool="fix" aria-selected="false" aria-controls="tool-fix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.5l5 5L10 19H5v-5z"/><path d="M12.5 6.5l5 5"/></svg><span>Fix</span></button>
+      <button class="railbtn" role="tab" id="tab-cutout" data-tool="cutout" aria-selected="false" aria-controls="tool-cutout"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><path d="M8.3 15.7L18 4M15.7 15.7L6 4"/></svg><span>Cutout</span></button>
+      <button class="railbtn" role="tab" id="tab-backdrop" data-tool="backdrop" aria-selected="false" aria-controls="tool-backdrop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 17.5L17.5 3.5" /><path d="M9 20.5l11.5-11.5"/></svg><span>Backdrop</span></button>
+      <button class="railbtn" role="tab" id="tab-light" data-tool="light" aria-selected="false" aria-controls="tool-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="5"/><path d="M10 18.5h4M10.5 21h3M12 1.5v1.5M4 10H2.5M21.5 10H20M5.6 3.6l1.1 1.1M18.4 3.6l-1.1 1.1"/></svg><span>Light</span></button>
+      <button class="railbtn" role="tab" id="tab-reflect" data-tool="reflect" aria-selected="false" aria-controls="tool-reflect"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11l6-7 6 7z"/><path d="M6 14.5l6 4.5 6-4.5" stroke-dasharray="2 2"/><path d="M3 12.75h18"/></svg><span>Reflection</span></button>
+      <button class="railbtn" role="tab" id="tab-frame" data-tool="frame" aria-selected="false" aria-controls="tool-frame"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5V17h14.5"/><path d="M2.5 7H17v14.5"/></svg><span>Frame</span></button>
+    </nav>
+    <aside class="panel" id="panel" aria-label="Tool settings">
+      <div class="panelhead"><h2 id="toolTitle">Backdrop</h2><p class="hint" id="hint"></p></div>
+      <section class="tool" id="tool-fix" data-tool="fix" role="tabpanel" aria-labelledby="tab-fix" hidden>
+        <p class="note">Paint roughly over anything the cutout got wrong; the smart brush snaps marks to edges.</p>
         <div class="seg three" id="tools" aria-label="Brush">
           <button class="keep" data-t="keep" aria-pressed="false" title="Keep (K)">Keep</button>
           <button class="remove" data-t="remove" aria-pressed="false" title="Remove (X)">Remove</button>
@@ -279,11 +309,15 @@ details.fine[open] summary{color:var(--ink)}
         <label class="slider"><span class="lab">Brush size <output id="o-brush"></output></span>
           <input type="range" id="brush" min="4" max="80" step="1" value="22"></label>
         <div class="row gap"><button class="btn small" id="undoMark" disabled title="Undo (Ctrl/⌘ Z)">Undo</button><button class="btn small" id="clearMarks">Clear marks</button></div>
+      </section>
+      <section class="tool" id="tool-cutout" data-tool="cutout" role="tabpanel" aria-labelledby="tab-cutout" hidden>
         <label class="check"><input type="checkbox" id="glass"> Include glass and clear parts</label>
         <label class="slider" id="glassRow"><span class="lab">Glass visibility <output id="o-glassAmt"></output></span>
           <input type="range" id="glassAmt" min="0" max="100" step="1"></label>
-        <details class="adv">
-          <summary>Advanced cutout</summary>
+        <label class="check"><input type="checkbox" id="fine"> Fine detail for hair and fur</label>
+        <p class="note">Recovers strands and wisps at the outline where they differ in color from the backdrop.</p>
+        <details class="adv" open>
+          <summary>Method and edges</summary>
           <div class="seg" role="radiogroup" id="method" aria-label="Cutout method">
             <button role="radio" data-m="model" class="span2">Trained model (any photo)</button>
             <button role="radio" data-m="auto">Learn from photo</button>
@@ -312,9 +346,7 @@ details.fine[open] summary{color:var(--ink)}
           <label class="check"><input type="checkbox" id="clean"> Clean background color from edges</label>
         </details>
       </section>
-
-      <section class="group">
-        <h2>Look</h2>
+      <section class="tool" id="tool-backdrop" data-tool="backdrop" role="tabpanel" aria-labelledby="tab-backdrop" hidden>
         <div class="seg" id="backdrop" role="radiogroup" aria-label="Lightbox color">
           <button role="radio" data-b="black">Black</button>
           <button role="radio" data-b="white">White</button>
@@ -322,6 +354,11 @@ details.fine[open] summary{color:var(--ink)}
         <label class="check"><input type="checkbox" id="grad"> Soft light falloff</label>
         <label class="slider"><span class="lab"><span id="floorLab">Floor glow</span> <output id="o-glow"></output></span>
           <input type="range" id="glow" min="0" max="100" step="1"></label>
+        <label class="sel">Floor contact<select id="floorMode">
+          <option value="contour">Follow bottom contour</option><option value="plane">Flat plane</option>
+        </select></label>
+      </section>
+      <section class="tool" id="tool-light" data-tool="light" role="tabpanel" aria-labelledby="tab-light" hidden>
         <label class="sel">Lighting<select id="light">
           <option value="none">Original light</option><option value="soft">Soft studio</option><option value="top">Top light</option>
           <option value="side">Side light</option><option value="dramatic">Dramatic</option><option value="rim">Rim light</option><option value="custom">Custom</option>
@@ -341,9 +378,8 @@ details.fine[open] summary{color:var(--ink)}
             <span class="ends"><span>Boxy</span><span>Round</span></span></label>
           </details>
         </div>
-        <label class="sel">Floor contact<select id="floorMode">
-          <option value="contour">Follow bottom contour</option><option value="plane">Flat plane</option>
-        </select></label>
+      </section>
+      <section class="tool" id="tool-reflect" data-tool="reflect" role="tabpanel" aria-labelledby="tab-reflect" hidden>
         <label class="sel">Reflection<select id="reflMode">
           <option value="none">None</option><option value="glossy">Glossy floor</option><option value="mirror">Mirror</option><option value="water">Water</option>
         </select></label>
@@ -360,9 +396,7 @@ details.fine[open] summary{color:var(--ink)}
           </details>
         </div>
       </section>
-
-      <section class="group">
-        <h2>Frame</h2>
+      <section class="tool" id="tool-frame" data-tool="frame" role="tabpanel" aria-labelledby="tab-frame" hidden>
         <div class="two">
           <label>Shape<select id="frame">
             <option value="fit">Fit object</option><option value="1:1">Square 1:1</option>
@@ -375,13 +409,32 @@ details.fine[open] summary{color:var(--ink)}
         <label class="slider"><span class="lab">Margin <output id="o-pad"></output></span>
           <input type="range" id="pad" min="2" max="45" step="1"></label>
         <div class="row gap"><button class="btn small" id="cropBtn" title="Crop (C)">Crop</button><button class="btn small" id="cropReset" disabled>Reset crop</button></div>
-      </section>
-
-      <section class="group">
-        <h2>Save</h2>
-        <div class="row gap"><button class="btn primary" id="save" disabled>Save PNG</button><button class="btn" id="saveAll" hidden>Save all as ZIP</button></div>
         <p class="note" id="saveNote">The look and frame apply to every photo; marks and crops are per photo.</p>
-        <div class="sharebox" id="sharebox" hidden>
+      </section>
+    </aside>
+    <section class="canvaswrap" aria-label="Preview">
+      <div class="viewbar">
+        <div role="tablist" aria-label="Preview mode" class="tabs">
+          <button class="tab" role="tab" data-view="box" aria-selected="true">Result</button>
+          <button class="tab" role="tab" data-view="photo" aria-selected="false">Photo</button>
+          <button class="tab" role="tab" data-view="mask" aria-selected="false">Mask</button>
+          <button class="tab" role="tab" data-view="depth" aria-selected="false">Depth</button>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="view" role="img" aria-label="Preview"></canvas>
+        <div class="crop" id="crop" hidden><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div>
+        <div class="empty" id="empty">
+          <p class="big">Drop photos of your objects</p>
+          <label class="btn primary">Choose photos<input type="file" id="fileEmpty" accept="image/*" multiple hidden></label>
+          <p class="small">or start with an example</p>
+          <div class="tries" id="tries"></div>
+          <p class="small">You can also paste an image. Everything runs on your device.</p>
+        </div>
+        <div class="drop">Drop to add photos</div>
+      </div>
+      <div class="strip" id="strip" hidden aria-label="Photos"></div>
+      <div class="sharebox" id="sharebox" hidden>
           <button class="btn primary" id="shareNow">Save to Photos</button>
           <p class="note">Your image is ready. Tap to open the share sheet, then choose “Save Image”.</p>
         </div>
@@ -389,10 +442,10 @@ details.fine[open] summary{color:var(--ink)}
           <img id="fbimg" alt="Exported lightbox image">
           <p class="note">Right-click or press and hold the image to save it.</p>
         </div>
-      </section>
-    </aside>
-  </main>
-
+    </section>
+  </div>
+</div>
+<div class="wrap">
   <section class="examples" aria-labelledby="exh">
     <h2 id="exh">Examples</h2>
     <p>Real photos, cut out and relit by the code on this page. Open one with its own preset, or return to your edits if it is already in your photo strip.</p>
@@ -780,6 +833,37 @@ function glassPass(d,a,W,H,hull,bg,remove,T,unmix,floor){
     skip[i]=1;}
   return skip;
 }
+/* Fine-detail matting in a band around the outline: per pixel, local foreground color F (from nearby solid object)
+   and background color B (from nearby backdrop); alpha = projection of the pixel's color onto the F-B line,
+   trusted in proportion to how different F and B are. Strand colors are then unmixed from B. */
+function fineMatte(d,a,W,H,r,strength){
+  const N=W*H,edge=new Float32Array(N);for(let i=0;i<N;i++)edge[i]=a[i]>0.03&&a[i]<0.97?1:0;
+  const band=boxBlur(boxBlur(edge,W,H,r),W,H,r);
+  const fg=new Float32Array(N),bg=new Float32Array(N),ch=[0,1,2].map(()=>[new Float32Array(N),new Float32Array(N)]);
+  for(let i=0,j=0;i<N;i++,j+=4){const f=a[i]>0.97?1:0,b=a[i]<0.03?1:0;fg[i]=f;bg[i]=b;for(let c=0;c<3;c++){ch[c][0][i]=d[j+c]*f;ch[c][1][i]=d[j+c]*b;}}
+  const rr=Math.max(2,Math.round(r*1.5)),bl=x=>boxBlur(boxBlur(x,W,H,rr),W,H,rr),FW=bl(fg),BW=bl(bg),FC=ch.map(c=>bl(c[0])),BC=ch.map(c=>bl(c[1]));
+  // how textured the backdrop is near each pixel: a busy backdrop makes the local color estimate unreliable
+  const sq=new Float32Array(N);for(let i=0,j=0;i<N;i++,j+=4)sq[i]=bg[i]*(d[j]*d[j]+d[j+1]*d[j+1]+d[j+2]*d[j+2]);const BQ=bl(sq);
+  // pass 1: projected alpha and its confidence for every band pixel
+  const AL=new Float32Array(N),CF=new Float32Array(N),TX=new Float32Array(N),Fs=new Float32Array(3*N),Bs=new Float32Array(3*N);
+  for(let i=0,j=0;i<N;i++,j+=4){AL[i]=a[i];if(band[i]<0.001||FW[i]<0.02||BW[i]<0.02)continue;
+    const F=[0,1,2].map(c=>FC[c][i]/FW[i]),B=[0,1,2].map(c=>BC[c][i]/BW[i]),D=[F[0]-B[0],F[1]-B[1],F[2]-B[2]],dd=D[0]*D[0]+D[1]*D[1]+D[2]*D[2];
+    for(let c=0;c<3;c++){Fs[3*i+c]=F[c];Bs[3*i+c]=B[c];}
+    if(dd<300)continue;
+    let al=((d[j]-B[0])*D[0]+(d[j+1]-B[1])*D[1]+(d[j+2]-B[2])*D[2])/dd;AL[i]=al<0?0:al>1?1:al;
+    const bvar=Math.max(0,BQ[i]/BW[i]-(B[0]*B[0]+B[1]*B[1]+B[2]*B[2]));
+    CF[i]=Math.min(1,band[i]*3)*dd/(dd+2500)*strength;TX[i]=Math.exp(-bvar/350);}
+  const ALs=boxBlur(AL,W,H,1),skip=new Uint8Array(N);   // light smoothing so texture noise doesn't speckle
+  // pass 2: blend; growing coverage outward needs a confident strand (backdrop texture gives faint values),
+  // removing backdrop that the coarse mask kept is always allowed
+  for(let i=0,j=0;i<N;i++,j+=4){if(!CF[i])continue;
+    const al=0.5*AL[i]+0.5*ALs[i];if(al>a[i]&&al<0.35)continue;
+    const na=a[i]+(al-a[i])*CF[i]*(al>a[i]?TX[i]:1);   /* grow outward only over a smooth backdrop */a[i]=na<0.02?0:na>1?1:na;
+    const F=[Fs[3*i],Fs[3*i+1],Fs[3*i+2]],B=[Bs[3*i],Bs[3*i+1],Bs[3*i+2]];
+    if(a[i]>0.02&&a[i]<0.98){for(let c=0;c<3;c++){const u=(d[j+c]-(1-a[i])*B[c])/a[i];d[j+c]=Math.max(0,Math.min(255,0.5*u+0.5*F[c]));}skip[i]=1;}}
+  return skip;
+}
+
 /* Edge color decontamination: semi-transparent edge pixels take the color of nearby solid object pixels */
 function cleanEdges(d,a,W,H,r,skip){
   const N=W*H,m=new Float32Array(N),cr=new Float32Array(N),cg=new Float32Array(N),cb=new Float32Array(N);
@@ -805,6 +889,7 @@ function buildObject(src,alpha,hi,set){
     if(W2!==src.W){hull=bilinear(hull,src.W,src.H,W2,H2);bg=bg.map(ch=>bilinear(ch,src.W,src.H,W2,H2));rem=bilinear(rem,src.W,src.H,W2,H2);}
     if(a===alpha)a=Float32Array.from(alpha);
     skip=glassPass(d,a,W2,H2,hull,bg,rem,150-set.glassAmt,true,src.glass.floor);}
+  if(set.fine){const sk=fineMatte(d,a,W2,H2,Math.max(2,Math.round(0.008*Math.max(W2,H2))),1);if(skip){for(let i=0;i<sk.length;i++)skip[i]=skip[i]||sk[i];}else skip=sk;}
   if(set.clean)cleanEdges(d,a,W2,H2,Math.max(3,Math.round(6*W2/1000)),skip);
   const ds=set.method==='key'&&set.despill&&src.key?src.key.dom:-1;
   let x0=W2,y0=H2,x1=-1,y1=-1;
@@ -1049,7 +1134,7 @@ function composite(obj,stage,target){
   return out;
 }
 
-const DEF={smart:true,method:'model',sens:0,shadow:60,despill:true,snap:6,shrink:0,feather:1,fill:false,stray:true,clean:true,glass:false,glassAmt:60};
+const DEF={fine:false,smart:true,method:'model',sens:0,shadow:60,despill:true,snap:6,shrink:0,feather:1,fill:false,stray:true,clean:true,glass:false,glassAmt:60};
 const STAGE_DEF={backdrop:'black',grad:false,glow:35,floorMode:'contour',reflMode:'none',refl:50,pad:14,frame:'fit',size:'native',
   light:'none',lRound:35,lAz:135,lEl:55,lStr:45,lSoft:70,lSpec:10,lRim:0,lWarm:0,lDepth:35,wSize:50,wAmp:50,wSpread:50,wChop:30,wColor:'clear'};
 
@@ -1284,6 +1369,7 @@ async function runModel(src,net,tick){
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const CFG=window.LIGHTBOX_CONFIG||{};
 const IS_ARTIFACT=!!(window.claude&&window.claude.use);
+const TOUCH=matchMedia('(pointer:coarse)').matches,CAN_SHARE=typeof navigator!=='undefined'&&!!navigator.share;
 // The blank editor is a template for newly uploaded photos, not the last edited photo.
 const newStage=Object.assign({},STAGE_DEF),newSet=Object.assign({},DEF);
 const st={items:[],cur:-1,src:null,alpha:null,obj:null,base:null,view:'box',tool:null,
@@ -1326,7 +1412,7 @@ function syncControls(){
   $('#shadowRow').hidden=!(s.method==='key'||s.method==='plate');
   $('#despillRow').hidden=s.method!=='key';
   for(const k of['sens','shadow','snap','shrink','feather','glassAmt'])$('#'+k).value=s[k];
-  for(const k of['despill','fill','stray','clean','glass'])$('#'+k).checked=!!s[k];$('#smart').checked=s.smart!==false;
+  for(const k of['despill','fill','stray','clean','glass','fine'])$('#'+k).checked=!!s[k];$('#smart').checked=s.smart!==false;
   $('#glassRow').hidden=!s.glass;
   $$('#backdrop button').forEach(b=>b.setAttribute('aria-checked',b.dataset.b===g.backdrop));
   $('#grad').checked=g.grad;for(const k of['glow','refl','pad'])$('#'+k).value=g[k];
@@ -1336,7 +1422,7 @@ function syncControls(){
   for(const k of LKEYS.concat(WKEYS))$('#'+k).value=g[k];drawPad();
   $('#floorLab').textContent=g.backdrop==='white'?'Floor shadow':'Floor glow';
   stageEl.style.background=g.backdrop==='white'?'#fff':'#000';
-  $('#save').disabled=!it;$('#saveAll').hidden=st.items.length<2;$('#saveAll').textContent=TOUCH&&navigator.share?`Save all ${st.items.length}`:`Save all ${st.items.length} as ZIP`;
+  $('#save').disabled=!it;$('#saveAll').hidden=st.items.length<2;$('#saveAll').textContent=TOUCH&&CAN_SHARE?`Save all ${st.items.length}`:`Save all ${st.items.length} as ZIP`;
   $('#cropReset').disabled=!(it&&it.crop);$('#cropBtn').textContent=st.cropMode?'Done cropping':'Crop';
   $('#cropBtn').setAttribute('aria-pressed',st.cropMode);
   outputs();
@@ -1352,7 +1438,7 @@ function outputs(){
 function setCut(k,v){curSet()[k]=v;}
 $$('#method button').forEach(b=>b.addEventListener('click',()=>{setCut('method',b.dataset.m);syncControls();schedule();}));
 for(const k of['sens','shadow','snap','shrink','feather','glassAmt'])$('#'+k).addEventListener('input',e=>{setCut(k,+e.target.value);outputs();schedule(140);});
-for(const k of['despill','fill','stray','clean','glass','smart'])$('#'+k).addEventListener('change',e=>{setCut(k,e.target.checked);syncControls();schedule();});
+for(const k of['despill','fill','stray','clean','glass','smart','fine'])$('#'+k).addEventListener('change',e=>{setCut(k,e.target.checked);syncControls();schedule();});
 $$('#backdrop button').forEach(b=>b.addEventListener('click',()=>{st.stage.backdrop=b.dataset.b;syncControls();stageChanged();}));
 for(const k of['glow','refl','pad'])$('#'+k).addEventListener('input',e=>{st.stage[k]=+e.target.value;outputs();stageChanged();});
 $('#grad').addEventListener('change',e=>{st.stage.grad=e.target.checked;stageChanged();});
@@ -1392,8 +1478,22 @@ let stageRaf=0;
 function stageChanged(){saveStage();if(stageRaf)return;stageRaf=requestAnimationFrame(()=>{stageRaf=0;if(st.view==='box'||st.view==='depth')render();});}
 
 /* ---------- tools & views ---------- */
+const TOOL_NAMES={fix:'Fix',cutout:'Cutout',backdrop:'Backdrop',light:'Light',reflect:'Reflection',frame:'Frame'};
+let activeTool='backdrop';
+function setTool(t){
+  if(!TOOL_NAMES[t])return;const prev=activeTool;activeTool=t;
+  $$('.railbtn').forEach(b=>b.setAttribute('aria-selected',b.dataset.tool===t));
+  $$('.tool').forEach(sec=>{sec.hidden=sec.dataset.tool!==t;});
+  $('#toolTitle').textContent=TOOL_NAMES[t];
+  if(t==='fix'){if(item()&&st.view==='box')setView('photo');}          // see what you paint
+  else{if(st.tool)pickTool(st.tool);if(prev==='fix'&&st.view==='photo')setView('box');}
+  if(t!=='frame'&&st.cropMode)toggleCrop(false);
+  updateHint();
+}
+$$('.railbtn').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
 function pickTool(t){
   st.tool=st.tool===t?null:t;if(st.tool&&st.cropMode)toggleCrop(false);
+  if(st.tool&&activeTool!=='fix')setTool('fix');
   $$('#tools button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===st.tool));
   if(st.tool&&st.view!=='photo')setView('photo');else{updateHint();stageEl.classList.toggle('painting',!!st.tool&&st.view==='photo');}
 }
@@ -1407,11 +1507,15 @@ function setView(v){
 }
 function updateHint(){
   let h;
-  if(!item())h='';
+  if(!item())h='Open a photo to start. Settings you pick now apply when it opens.';
   else if(st.cropMode)h='Drag the box or its corners to crop. Press C or Done cropping when you’re finished.';
   else if(st.obj&&st.obj.empty&&st.view==='box')h='Nothing was detected as the object. Paint Keep marks on it in Photo view.';
-  else h={box:'This is the image you’ll save. Pick Keep or Remove to fix the cutout.',mask:'White is kept, black is removed, grey is a soft edge.',depth:'The surface smart lighting uses: color shows which way each point faces. Roundness changes how domed it is.',
+  else if(activeTool==='fix'||st.view!=='box')h={box:'Pick Keep or Remove, then paint on the photo.',mask:'White is kept, black is removed, grey is a soft edge.',
+    depth:'The surface smart lighting uses: color shows which way each point faces. Roundness changes how domed it is.',
     photo:st.tool?'Paint roughly to keep (amber) or remove (blue). When you lift, marks snap to edges; dimmed areas are removed.':'Dimmed areas will be removed. Pick Keep or Remove to paint corrections.'}[st.view];
+  else h={cutout:'How the object is separated from its background.',backdrop:'The lightbox color and the floor under the object.',
+    light:'Relight the object. The Depth view shows the surface it uses.',reflect:'A floor reflection under the object.',
+    frame:'Shape, margin and crop of the saved image.'}[activeTool]||'';
   $('#hint').textContent=h;
 }
 
@@ -1615,7 +1719,6 @@ document.addEventListener('keydown',e=>{
 const downloadsP=IS_ARTIFACT?Promise.race([window.claude.use('downloads').catch(()=>null),wait(8000).then(()=>null)]):Promise.resolve(null);
 /* Phones and tablets: hand files to the share sheet, whose "Save Image" puts them in the photo library.
    Safari only opens it shortly after a tap; if a long render used that up, offer a one-tap button with the file ready. */
-const TOUCH=matchMedia('(pointer:coarse)').matches;
 const shareable=files=>{try{return!!(TOUCH&&navigator.share&&navigator.canShare&&navigator.canShare({files}));}catch(e){return false;}};
 let pendingShare=null;
 async function shareFiles(files){
@@ -1723,7 +1826,7 @@ async function buildExamples(){
   }
 }
 
-syncControls();render();buildExamples();
+setTool('backdrop');syncControls();render();buildExamples();
 
 </script>
 </body>

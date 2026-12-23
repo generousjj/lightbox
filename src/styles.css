@@ -176,3 +176,50 @@ details.fine[open] summary{color:var(--ink)}
 .attribution-link:hover strong{text-decoration:underline;text-underline-offset:3px}
 .sharebox{margin-top:12px}
 .sharebox .note{margin-top:6px}
+
+/* ===== Editor layout: top bar · tool rail · one tool's panel · canvas ===== */
+.editor{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:560px;background:var(--bg)}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.topbar .brand{display:flex;align-items:center;gap:10px;margin:0;min-width:0}
+.topbar .brand .mark{width:30px;height:auto;border-radius:22%;flex:none}
+.topbar h1{font-size:1.05rem;font-stretch:115%;font-weight:760;margin:0;line-height:1;white-space:nowrap}
+.topactions{display:flex;align-items:center;gap:8px;min-width:0}
+.topactions .status{margin:0 4px 0 0;font-size:13px;color:var(--muted);max-width:34ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topactions .btn{padding:7px 14px}
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:78px 320px minmax(0,1fr);grid-template-areas:"rail panel canvas"}
+.rail{grid-area:rail;display:flex;flex-direction:column;gap:4px;padding:10px 6px;border-right:1px solid var(--line);background:var(--panel);overflow:auto}
+.railbtn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 4px;border-radius:8px;color:var(--muted);font-size:11.5px;font-weight:650;text-align:center}
+.railbtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.railbtn:hover{color:var(--ink);background:var(--bg)}
+.railbtn[aria-selected="true"]{color:var(--ink);background:var(--bg);box-shadow:inset 3px 0 0 var(--accent)}
+.railbtn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.panel{grid-area:panel;border:0;border-right:1px solid var(--line);border-radius:0;padding:16px 18px 28px;overflow:auto;background:var(--panel)}
+.panelhead h2{font-size:1.15rem;font-stretch:112%;font-weight:730;margin:0 0 4px}
+.panelhead .hint{font-size:13px;color:var(--muted);margin:0 0 12px}
+.tool>.note:first-child{margin-top:0}
+.tool details.adv{border-top:1px dashed var(--line)}
+.canvaswrap{grid-area:canvas;display:flex;flex-direction:column;min-height:0;padding:12px 16px}
+.canvaswrap .viewbar{margin-bottom:8px}
+.canvaswrap .stage{flex:1;min-height:0;aspect-ratio:auto;max-height:none}
+.canvaswrap .strip{padding:8px 2px 0}
+.canvaswrap .sharebox,.canvaswrap .fallback{margin-top:10px}
+.canvaswrap .fallback img{max-height:30vh;width:auto;max-width:100%}
+@media (max-width:900px){
+  .editor{min-height:0}
+  .topbar{padding:8px 12px}
+  .workspace{display:flex;flex-direction:column}
+  .canvaswrap{order:1;flex:0 0 auto;height:47dvh;padding:8px 10px 6px}
+  .panel{order:2;flex:1;min-height:0;border-right:0;border-top:1px solid var(--line);padding:12px 16px 16px}
+  .panelhead h2{font-size:1rem}
+  .rail{order:3;flex-direction:row;justify-content:space-around;gap:0;border-right:0;border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom,0px));overflow:visible}
+  .railbtn{flex:1;padding:6px 0;font-size:10.5px}
+  .railbtn svg{width:22px;height:22px}
+  .railbtn[aria-selected="true"]{box-shadow:inset 0 3px 0 var(--accent)}
+  .canvaswrap .viewbar{margin-bottom:6px}
+  .canvaswrap .tab{padding:3px 10px;font-size:13px}
+  .tile .pick,.addtile{width:56px;height:44px}
+  .empty{gap:6px;padding:12px}
+  .empty .small:last-child{display:none}
+  .tries button{width:72px;height:54px}
+}
+@media (max-width:520px){.topbar h1{display:none}.topactions .status{max-width:38vw;font-size:12px}}

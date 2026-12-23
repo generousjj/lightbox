@@ -11,10 +11,9 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="bar">
-      <div class="brand"><svg class="mark" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<div class="editor" id="editor">
+  <header class="topbar">
+    <div class="brand"><svg class="mark" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
     <radialGradient id="spot" cx="32" cy="27" r="30" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#2b2b2b"/><stop offset="0.55" stop-color="#0d0d0d"/><stop offset="1" stop-color="#000"/>
@@ -41,42 +40,26 @@
   <path d="M20.7 24 L32 30.5 L32 42.5 L20.7 36Z" fill="#d9d4cc"/>
   <path d="M32 30.5 L43.3 24 L43.3 36 L32 42.5Z" fill="#9c968e"/>
 </svg><h1>Virtual lightbox</h1></div>
+    <div class="topactions">
+      <span class="status" id="status" aria-live="polite"></span>
+      <button class="btn" id="saveAll" hidden>Save all</button>
+      <button class="btn primary" id="save" disabled>Save</button>
       <nav class="toplinks" id="toplinks" aria-label="Project links"></nav>
     </div>
-    <p class="lede">Turn photos of objects into clean black or white lightbox shots. A small trained network finds the object and the edges are snapped to your original pixels. Nothing is generated, and your photos never leave this device.</p>
   </header>
-
-  <main class="app">
-    <section class="stagewrap" aria-label="Preview">
-      <div class="viewbar">
-        <div role="tablist" aria-label="Preview mode" class="tabs">
-          <button class="tab" role="tab" data-view="box" aria-selected="true">Lightbox</button>
-          <button class="tab" role="tab" data-view="photo" aria-selected="false">Photo</button>
-          <button class="tab" role="tab" data-view="mask" aria-selected="false">Mask</button>
-          <button class="tab" role="tab" data-view="depth" aria-selected="false">Depth</button>
-        </div>
-        <span class="status" id="status" aria-live="polite"></span>
-      </div>
-      <div class="stage" id="stage">
-        <canvas id="view" role="img" aria-label="Preview"></canvas>
-        <div class="crop" id="crop" hidden><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div>
-        <div class="empty" id="empty">
-          <p class="big">Drop photos of your objects</p>
-          <label class="btn primary">Choose photos<input type="file" id="fileEmpty" accept="image/*" multiple hidden></label>
-          <p class="small">or start with an example</p>
-          <div class="tries" id="tries"></div>
-          <p class="small">You can also paste an image. Everything runs on your device.</p>
-        </div>
-        <div class="drop">Drop to add photos</div>
-      </div>
-      <div class="strip" id="strip" hidden aria-label="Photos"></div>
-      <p class="stagehint" id="hint"></p>
-    </section>
-
-    <aside class="panel" aria-label="Controls">
-      <section class="group">
-        <h2>Cutout</h2>
-        <p class="note">Paint roughly over anything the cutout got wrong; the smart brush snaps your marks to edges.</p>
+  <div class="workspace">
+    <nav class="rail" id="rail" role="tablist" aria-label="Tools">
+      <button class="railbtn" role="tab" id="tab-fix" data-tool="fix" aria-selected="false" aria-controls="tool-fix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.5l5 5L10 19H5v-5z"/><path d="M12.5 6.5l5 5"/></svg><span>Fix</span></button>
+      <button class="railbtn" role="tab" id="tab-cutout" data-tool="cutout" aria-selected="false" aria-controls="tool-cutout"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><path d="M8.3 15.7L18 4M15.7 15.7L6 4"/></svg><span>Cutout</span></button>
+      <button class="railbtn" role="tab" id="tab-backdrop" data-tool="backdrop" aria-selected="false" aria-controls="tool-backdrop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 17.5L17.5 3.5" /><path d="M9 20.5l11.5-11.5"/></svg><span>Backdrop</span></button>
+      <button class="railbtn" role="tab" id="tab-light" data-tool="light" aria-selected="false" aria-controls="tool-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="5"/><path d="M10 18.5h4M10.5 21h3M12 1.5v1.5M4 10H2.5M21.5 10H20M5.6 3.6l1.1 1.1M18.4 3.6l-1.1 1.1"/></svg><span>Light</span></button>
+      <button class="railbtn" role="tab" id="tab-reflect" data-tool="reflect" aria-selected="false" aria-controls="tool-reflect"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11l6-7 6 7z"/><path d="M6 14.5l6 4.5 6-4.5" stroke-dasharray="2 2"/><path d="M3 12.75h18"/></svg><span>Reflection</span></button>
+      <button class="railbtn" role="tab" id="tab-frame" data-tool="frame" aria-selected="false" aria-controls="tool-frame"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5V17h14.5"/><path d="M2.5 7H17v14.5"/></svg><span>Frame</span></button>
+    </nav>
+    <aside class="panel" id="panel" aria-label="Tool settings">
+      <div class="panelhead"><h2 id="toolTitle">Backdrop</h2><p class="hint" id="hint"></p></div>
+      <section class="tool" id="tool-fix" data-tool="fix" role="tabpanel" aria-labelledby="tab-fix" hidden>
+        <p class="note">Paint roughly over anything the cutout got wrong; the smart brush snaps marks to edges.</p>
         <div class="seg three" id="tools" aria-label="Brush">
           <button class="keep" data-t="keep" aria-pressed="false" title="Keep (K)">Keep</button>
           <button class="remove" data-t="remove" aria-pressed="false" title="Remove (X)">Remove</button>
@@ -86,11 +69,15 @@
         <label class="slider"><span class="lab">Brush size <output id="o-brush"></output></span>
           <input type="range" id="brush" min="4" max="80" step="1" value="22"></label>
         <div class="row gap"><button class="btn small" id="undoMark" disabled title="Undo (Ctrl/⌘ Z)">Undo</button><button class="btn small" id="clearMarks">Clear marks</button></div>
+      </section>
+      <section class="tool" id="tool-cutout" data-tool="cutout" role="tabpanel" aria-labelledby="tab-cutout" hidden>
         <label class="check"><input type="checkbox" id="glass"> Include glass and clear parts</label>
         <label class="slider" id="glassRow"><span class="lab">Glass visibility <output id="o-glassAmt"></output></span>
           <input type="range" id="glassAmt" min="0" max="100" step="1"></label>
-        <details class="adv">
-          <summary>Advanced cutout</summary>
+        <label class="check"><input type="checkbox" id="fine"> Fine detail for hair and fur</label>
+        <p class="note">Recovers strands and wisps at the outline where they differ in color from the backdrop.</p>
+        <details class="adv" open>
+          <summary>Method and edges</summary>
           <div class="seg" role="radiogroup" id="method" aria-label="Cutout method">
             <button role="radio" data-m="model" class="span2">Trained model (any photo)</button>
             <button role="radio" data-m="auto">Learn from photo</button>
@@ -119,9 +106,7 @@
           <label class="check"><input type="checkbox" id="clean"> Clean background color from edges</label>
         </details>
       </section>
-
-      <section class="group">
-        <h2>Look</h2>
+      <section class="tool" id="tool-backdrop" data-tool="backdrop" role="tabpanel" aria-labelledby="tab-backdrop" hidden>
         <div class="seg" id="backdrop" role="radiogroup" aria-label="Lightbox color">
           <button role="radio" data-b="black">Black</button>
           <button role="radio" data-b="white">White</button>
@@ -129,6 +114,11 @@
         <label class="check"><input type="checkbox" id="grad"> Soft light falloff</label>
         <label class="slider"><span class="lab"><span id="floorLab">Floor glow</span> <output id="o-glow"></output></span>
           <input type="range" id="glow" min="0" max="100" step="1"></label>
+        <label class="sel">Floor contact<select id="floorMode">
+          <option value="contour">Follow bottom contour</option><option value="plane">Flat plane</option>
+        </select></label>
+      </section>
+      <section class="tool" id="tool-light" data-tool="light" role="tabpanel" aria-labelledby="tab-light" hidden>
         <label class="sel">Lighting<select id="light">
           <option value="none">Original light</option><option value="soft">Soft studio</option><option value="top">Top light</option>
           <option value="side">Side light</option><option value="dramatic">Dramatic</option><option value="rim">Rim light</option><option value="custom">Custom</option>
@@ -148,9 +138,8 @@
             <span class="ends"><span>Boxy</span><span>Round</span></span></label>
           </details>
         </div>
-        <label class="sel">Floor contact<select id="floorMode">
-          <option value="contour">Follow bottom contour</option><option value="plane">Flat plane</option>
-        </select></label>
+      </section>
+      <section class="tool" id="tool-reflect" data-tool="reflect" role="tabpanel" aria-labelledby="tab-reflect" hidden>
         <label class="sel">Reflection<select id="reflMode">
           <option value="none">None</option><option value="glossy">Glossy floor</option><option value="mirror">Mirror</option><option value="water">Water</option>
         </select></label>
@@ -167,9 +156,7 @@
           </details>
         </div>
       </section>
-
-      <section class="group">
-        <h2>Frame</h2>
+      <section class="tool" id="tool-frame" data-tool="frame" role="tabpanel" aria-labelledby="tab-frame" hidden>
         <div class="two">
           <label>Shape<select id="frame">
             <option value="fit">Fit object</option><option value="1:1">Square 1:1</option>
@@ -182,13 +169,32 @@
         <label class="slider"><span class="lab">Margin <output id="o-pad"></output></span>
           <input type="range" id="pad" min="2" max="45" step="1"></label>
         <div class="row gap"><button class="btn small" id="cropBtn" title="Crop (C)">Crop</button><button class="btn small" id="cropReset" disabled>Reset crop</button></div>
-      </section>
-
-      <section class="group">
-        <h2>Save</h2>
-        <div class="row gap"><button class="btn primary" id="save" disabled>Save PNG</button><button class="btn" id="saveAll" hidden>Save all as ZIP</button></div>
         <p class="note" id="saveNote">The look and frame apply to every photo; marks and crops are per photo.</p>
-        <div class="sharebox" id="sharebox" hidden>
+      </section>
+    </aside>
+    <section class="canvaswrap" aria-label="Preview">
+      <div class="viewbar">
+        <div role="tablist" aria-label="Preview mode" class="tabs">
+          <button class="tab" role="tab" data-view="box" aria-selected="true">Result</button>
+          <button class="tab" role="tab" data-view="photo" aria-selected="false">Photo</button>
+          <button class="tab" role="tab" data-view="mask" aria-selected="false">Mask</button>
+          <button class="tab" role="tab" data-view="depth" aria-selected="false">Depth</button>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="view" role="img" aria-label="Preview"></canvas>
+        <div class="crop" id="crop" hidden><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div>
+        <div class="empty" id="empty">
+          <p class="big">Drop photos of your objects</p>
+          <label class="btn primary">Choose photos<input type="file" id="fileEmpty" accept="image/*" multiple hidden></label>
+          <p class="small">or start with an example</p>
+          <div class="tries" id="tries"></div>
+          <p class="small">You can also paste an image. Everything runs on your device.</p>
+        </div>
+        <div class="drop">Drop to add photos</div>
+      </div>
+      <div class="strip" id="strip" hidden aria-label="Photos"></div>
+      <div class="sharebox" id="sharebox" hidden>
           <button class="btn primary" id="shareNow">Save to Photos</button>
           <p class="note">Your image is ready. Tap to open the share sheet, then choose “Save Image”.</p>
         </div>
@@ -196,10 +202,10 @@
           <img id="fbimg" alt="Exported lightbox image">
           <p class="note">Right-click or press and hold the image to save it.</p>
         </div>
-      </section>
-    </aside>
-  </main>
-
+    </section>
+  </div>
+</div>
+<div class="wrap">
   <section class="examples" aria-labelledby="exh">
     <h2 id="exh">Examples</h2>
     <p>Real photos, cut out and relit by the code on this page. Open one with its own preset, or return to your edits if it is already in your photo strip.</p>

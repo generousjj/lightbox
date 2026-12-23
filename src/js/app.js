@@ -3,6 +3,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const CFG=window.LIGHTBOX_CONFIG||{};
 const IS_ARTIFACT=!!(window.claude&&window.claude.use);
+const TOUCH=matchMedia('(pointer:coarse)').matches,CAN_SHARE=typeof navigator!=='undefined'&&!!navigator.share;
 // The blank editor is a template for newly uploaded photos, not the last edited photo.
 const newStage=Object.assign({},STAGE_DEF),newSet=Object.assign({},DEF);
 const st={items:[],cur:-1,src:null,alpha:null,obj:null,base:null,view:'box',tool:null,
@@ -45,7 +46,7 @@ function syncControls(){
   $('#shadowRow').hidden=!(s.method==='key'||s.method==='plate');
   $('#despillRow').hidden=s.method!=='key';
   for(const k of['sens','shadow','snap','shrink','feather','glassAmt'])$('#'+k).value=s[k];
-  for(const k of['despill','fill','stray','clean','glass'])$('#'+k).checked=!!s[k];$('#smart').checked=s.smart!==false;
+  for(const k of['despill','fill','stray','clean','glass','fine'])$('#'+k).checked=!!s[k];$('#smart').checked=s.smart!==false;
   $('#glassRow').hidden=!s.glass;
   $$('#backdrop button').forEach(b=>b.setAttribute('aria-checked',b.dataset.b===g.backdrop));
   $('#grad').checked=g.grad;for(const k of['glow','refl','pad'])$('#'+k).value=g[k];
@@ -55,7 +56,7 @@ function syncControls(){
   for(const k of LKEYS.concat(WKEYS))$('#'+k).value=g[k];drawPad();
   $('#floorLab').textContent=g.backdrop==='white'?'Floor shadow':'Floor glow';
   stageEl.style.background=g.backdrop==='white'?'#fff':'#000';
-  $('#save').disabled=!it;$('#saveAll').hidden=st.items.length<2;$('#saveAll').textContent=TOUCH&&navigator.share?`Save all ${st.items.length}`:`Save all ${st.items.length} as ZIP`;
+  $('#save').disabled=!it;$('#saveAll').hidden=st.items.length<2;$('#saveAll').textContent=TOUCH&&CAN_SHARE?`Save all ${st.items.length}`:`Save all ${st.items.length} as ZIP`;
   $('#cropReset').disabled=!(it&&it.crop);$('#cropBtn').textContent=st.cropMode?'Done cropping':'Crop';
   $('#cropBtn').setAttribute('aria-pressed',st.cropMode);
   outputs();
@@ -71,7 +72,7 @@ function outputs(){
 function setCut(k,v){curSet()[k]=v;}
 $$('#method button').forEach(b=>b.addEventListener('click',()=>{setCut('method',b.dataset.m);syncControls();schedule();}));
 for(const k of['sens','shadow','snap','shrink','feather','glassAmt'])$('#'+k).addEventListener('input',e=>{setCut(k,+e.target.value);outputs();schedule(140);});
-for(const k of['despill','fill','stray','clean','glass','smart'])$('#'+k).addEventListener('change',e=>{setCut(k,e.target.checked);syncControls();schedule();});
+for(const k of['despill','fill','stray','clean','glass','smart','fine'])$('#'+k).addEventListener('change',e=>{setCut(k,e.target.checked);syncControls();schedule();});
 $$('#backdrop button').forEach(b=>b.addEventListener('click',()=>{st.stage.backdrop=b.dataset.b;syncControls();stageChanged();}));
 for(const k of['glow','refl','pad'])$('#'+k).addEventListener('input',e=>{st.stage[k]=+e.target.value;outputs();stageChanged();});
 $('#grad').addEventListener('change',e=>{st.stage.grad=e.target.checked;stageChanged();});
@@ -111,8 +112,22 @@ let stageRaf=0;
 function stageChanged(){saveStage();if(stageRaf)return;stageRaf=requestAnimationFrame(()=>{stageRaf=0;if(st.view==='box'||st.view==='depth')render();});}
 
 /* ---------- tools & views ---------- */
+const TOOL_NAMES={fix:'Fix',cutout:'Cutout',backdrop:'Backdrop',light:'Light',reflect:'Reflection',frame:'Frame'};
+let activeTool='backdrop';
+function setTool(t){
+  if(!TOOL_NAMES[t])return;const prev=activeTool;activeTool=t;
+  $$('.railbtn').forEach(b=>b.setAttribute('aria-selected',b.dataset.tool===t));
+  $$('.tool').forEach(sec=>{sec.hidden=sec.dataset.tool!==t;});
+  $('#toolTitle').textContent=TOOL_NAMES[t];
+  if(t==='fix'){if(item()&&st.view==='box')setView('photo');}          // see what you paint
+  else{if(st.tool)pickTool(st.tool);if(prev==='fix'&&st.view==='photo')setView('box');}
+  if(t!=='frame'&&st.cropMode)toggleCrop(false);
+  updateHint();
+}
+$$('.railbtn').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
 function pickTool(t){
   st.tool=st.tool===t?null:t;if(st.tool&&st.cropMode)toggleCrop(false);
+  if(st.tool&&activeTool!=='fix')setTool('fix');
   $$('#tools button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===st.tool));
   if(st.tool&&st.view!=='photo')setView('photo');else{updateHint();stageEl.classList.toggle('painting',!!st.tool&&st.view==='photo');}
 }
@@ -126,11 +141,15 @@ function setView(v){
 }
 function updateHint(){
   let h;
-  if(!item())h='';
+  if(!item())h='Open a photo to start. Settings you pick now apply when it opens.';
   else if(st.cropMode)h='Drag the box or its corners to crop. Press C or Done cropping when you’re finished.';
   else if(st.obj&&st.obj.empty&&st.view==='box')h='Nothing was detected as the object. Paint Keep marks on it in Photo view.';
-  else h={box:'This is the image you’ll save. Pick Keep or Remove to fix the cutout.',mask:'White is kept, black is removed, grey is a soft edge.',depth:'The surface smart lighting uses: color shows which way each point faces. Roundness changes how domed it is.',
+  else if(activeTool==='fix'||st.view!=='box')h={box:'Pick Keep or Remove, then paint on the photo.',mask:'White is kept, black is removed, grey is a soft edge.',
+    depth:'The surface smart lighting uses: color shows which way each point faces. Roundness changes how domed it is.',
     photo:st.tool?'Paint roughly to keep (amber) or remove (blue). When you lift, marks snap to edges; dimmed areas are removed.':'Dimmed areas will be removed. Pick Keep or Remove to paint corrections.'}[st.view];
+  else h={cutout:'How the object is separated from its background.',backdrop:'The lightbox color and the floor under the object.',
+    light:'Relight the object. The Depth view shows the surface it uses.',reflect:'A floor reflection under the object.',
+    frame:'Shape, margin and crop of the saved image.'}[activeTool]||'';
   $('#hint').textContent=h;
 }
 
@@ -334,7 +353,6 @@ document.addEventListener('keydown',e=>{
 const downloadsP=IS_ARTIFACT?Promise.race([window.claude.use('downloads').catch(()=>null),wait(8000).then(()=>null)]):Promise.resolve(null);
 /* Phones and tablets: hand files to the share sheet, whose "Save Image" puts them in the photo library.
    Safari only opens it shortly after a tap; if a long render used that up, offer a one-tap button with the file ready. */
-const TOUCH=matchMedia('(pointer:coarse)').matches;
 const shareable=files=>{try{return!!(TOUCH&&navigator.share&&navigator.canShare&&navigator.canShare({files}));}catch(e){return false;}};
 let pendingShare=null;
 async function shareFiles(files){
@@ -442,4 +460,4 @@ async function buildExamples(){
   }
 }
 
-syncControls();render();buildExamples();
+setTool('backdrop');syncControls();render();buildExamples();

@@ -366,6 +366,37 @@ function glassPass(d,a,W,H,hull,bg,remove,T,unmix,floor){
     skip[i]=1;}
   return skip;
 }
+/* Fine-detail matting in a band around the outline: per pixel, local foreground color F (from nearby solid object)
+   and background color B (from nearby backdrop); alpha = projection of the pixel's color onto the F-B line,
+   trusted in proportion to how different F and B are. Strand colors are then unmixed from B. */
+function fineMatte(d,a,W,H,r,strength){
+  const N=W*H,edge=new Float32Array(N);for(let i=0;i<N;i++)edge[i]=a[i]>0.03&&a[i]<0.97?1:0;
+  const band=boxBlur(boxBlur(edge,W,H,r),W,H,r);
+  const fg=new Float32Array(N),bg=new Float32Array(N),ch=[0,1,2].map(()=>[new Float32Array(N),new Float32Array(N)]);
+  for(let i=0,j=0;i<N;i++,j+=4){const f=a[i]>0.97?1:0,b=a[i]<0.03?1:0;fg[i]=f;bg[i]=b;for(let c=0;c<3;c++){ch[c][0][i]=d[j+c]*f;ch[c][1][i]=d[j+c]*b;}}
+  const rr=Math.max(2,Math.round(r*1.5)),bl=x=>boxBlur(boxBlur(x,W,H,rr),W,H,rr),FW=bl(fg),BW=bl(bg),FC=ch.map(c=>bl(c[0])),BC=ch.map(c=>bl(c[1]));
+  // how textured the backdrop is near each pixel: a busy backdrop makes the local color estimate unreliable
+  const sq=new Float32Array(N);for(let i=0,j=0;i<N;i++,j+=4)sq[i]=bg[i]*(d[j]*d[j]+d[j+1]*d[j+1]+d[j+2]*d[j+2]);const BQ=bl(sq);
+  // pass 1: projected alpha and its confidence for every band pixel
+  const AL=new Float32Array(N),CF=new Float32Array(N),TX=new Float32Array(N),Fs=new Float32Array(3*N),Bs=new Float32Array(3*N);
+  for(let i=0,j=0;i<N;i++,j+=4){AL[i]=a[i];if(band[i]<0.001||FW[i]<0.02||BW[i]<0.02)continue;
+    const F=[0,1,2].map(c=>FC[c][i]/FW[i]),B=[0,1,2].map(c=>BC[c][i]/BW[i]),D=[F[0]-B[0],F[1]-B[1],F[2]-B[2]],dd=D[0]*D[0]+D[1]*D[1]+D[2]*D[2];
+    for(let c=0;c<3;c++){Fs[3*i+c]=F[c];Bs[3*i+c]=B[c];}
+    if(dd<300)continue;
+    let al=((d[j]-B[0])*D[0]+(d[j+1]-B[1])*D[1]+(d[j+2]-B[2])*D[2])/dd;AL[i]=al<0?0:al>1?1:al;
+    const bvar=Math.max(0,BQ[i]/BW[i]-(B[0]*B[0]+B[1]*B[1]+B[2]*B[2]));
+    CF[i]=Math.min(1,band[i]*3)*dd/(dd+2500)*strength;TX[i]=Math.exp(-bvar/350);}
+  const ALs=boxBlur(AL,W,H,1),skip=new Uint8Array(N);   // light smoothing so texture noise doesn't speckle
+  // pass 2: blend; growing coverage outward needs a confident strand (backdrop texture gives faint values),
+  // removing backdrop that the coarse mask kept is always allowed
+  for(let i=0,j=0;i<N;i++,j+=4){if(!CF[i])continue;
+    const al=0.5*AL[i]+0.5*ALs[i];if(al>a[i]&&al<0.35)continue;
+    const na=a[i]+(al-a[i])*CF[i]*(al>a[i]?TX[i]:1);   /* grow outward only over a smooth backdrop */a[i]=na<0.02?0:na>1?1:na;
+    const F=[Fs[3*i],Fs[3*i+1],Fs[3*i+2]],B=[Bs[3*i],Bs[3*i+1],Bs[3*i+2]];
+    if(a[i]>0.02&&a[i]<0.98){for(let c=0;c<3;c++){const u=(d[j+c]-(1-a[i])*B[c])/a[i];d[j+c]=Math.max(0,Math.min(255,0.5*u+0.5*F[c]));}skip[i]=1;}}
+  return skip;
+}
+
 /* Edge color decontamination: semi-transparent edge pixels take the color of nearby solid object pixels */
 function cleanEdges(d,a,W,H,r,skip){
   const N=W*H,m=new Float32Array(N),cr=new Float32Array(N),cg=new Float32Array(N),cb=new Float32Array(N);
@@ -391,6 +422,7 @@ function buildObject(src,alpha,hi,set){
     if(W2!==src.W){hull=bilinear(hull,src.W,src.H,W2,H2);bg=bg.map(ch=>bilinear(ch,src.W,src.H,W2,H2));rem=bilinear(rem,src.W,src.H,W2,H2);}
     if(a===alpha)a=Float32Array.from(alpha);
     skip=glassPass(d,a,W2,H2,hull,bg,rem,150-set.glassAmt,true,src.glass.floor);}
+  if(set.fine){const sk=fineMatte(d,a,W2,H2,Math.max(2,Math.round(0.008*Math.max(W2,H2))),1);if(skip){for(let i=0;i<sk.length;i++)skip[i]=skip[i]||sk[i];}else skip=sk;}
   if(set.clean)cleanEdges(d,a,W2,H2,Math.max(3,Math.round(6*W2/1000)),skip);
   const ds=set.method==='key'&&set.despill&&src.key?src.key.dom:-1;
   let x0=W2,y0=H2,x1=-1,y1=-1;
@@ -635,7 +667,7 @@ function composite(obj,stage,target){
   return out;
 }
 
-const DEF={smart:true,method:'model',sens:0,shadow:60,despill:true,snap:6,shrink:0,feather:1,fill:false,stray:true,clean:true,glass:false,glassAmt:60};
+const DEF={fine:false,smart:true,method:'model',sens:0,shadow:60,despill:true,snap:6,shrink:0,feather:1,fill:false,stray:true,clean:true,glass:false,glassAmt:60};
 const STAGE_DEF={backdrop:'black',grad:false,glow:35,floorMode:'contour',reflMode:'none',refl:50,pad:14,frame:'fit',size:'native',
   light:'none',lRound:35,lAz:135,lEl:55,lStr:45,lSoft:70,lSpec:10,lRim:0,lWarm:0,lDepth:35,wSize:50,wAmp:50,wSpread:50,wChop:30,wColor:'clear'};
 
