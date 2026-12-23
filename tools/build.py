@@ -2,7 +2,7 @@
 """Build Virtual Lightbox.
 
 Outputs
-  docs/               Website for GitHub Pages (index.html + model/ + examples/ + CNAME)
+  docs/               Static website (index.html, model/, examples/, assets, robots.txt, sitemap.xml)
   dist/lightbox.html  Single self-contained file (model and examples embedded), works offline
 
 Usage: python3 tools/build.py
@@ -104,6 +104,16 @@ elif os.path.exists(cname):
 open(os.path.join(out, '.nojekyll'), 'w').write('')
 for f in ('favicon.svg', 'logo.svg', 'apple-touch-icon.png', 'icon-512.png'):
     shutil.copy(P('src', 'assets', f), os.path.join(out, f))
+if url:
+    open(os.path.join(out, 'robots.txt'), 'w', encoding='utf-8').write(
+        f'User-agent: *\nAllow: /\n\nSitemap: {url}sitemap.xml\n'
+    )
+    open(os.path.join(out, 'sitemap.xml'), 'w', encoding='utf-8').write(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f'  <url><loc>{url}</loc></url>\n'
+        '</urlset>\n'
+    )
 
 # ---------- single file ----------
 graph = read('model/u2netp.graph.json')
@@ -116,7 +126,7 @@ for e in examples:
 data = ('<script type="application/json" id="net-graph">' + graph + '</script>\n'
         '<script type="text/plain" id="net-w">' + weights + '</script>\n'
         '<script type="application/json" id="examples-data">' + json.dumps(examples).replace('</', '<\\/') + '</script>\n')
-single_head = '\n'.join([f'<meta name="claude:search" content="{cfg.get("search", desc)}">', favicon_inline])
+single_head = '\n'.join([f'<meta name="description" content="{desc}">', favicon_inline])
 os.makedirs(P('dist'), exist_ok=True)
 open(P('dist', 'lightbox.html'), 'w', encoding='utf-8').write(inline(html, single_head, data, runtime))
 

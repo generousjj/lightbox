@@ -2,89 +2,89 @@
 
 # Virtual Lightbox
 
-Turn photos of objects into clean black or white lightbox shots, in your browser.
+Turn photos of objects into clean black or white lightbox shots, entirely in your browser.
 
-**[lightbox.judestjohn.com](https://lightbox.judestjohn.com)**
+**Try it:** [lightbox.judestjohn.com](https://lightbox.judestjohn.com) · **Offline:** open `dist/lightbox.html` directly
 
-![A green retro telephone photographed on white (left) and the same photo turned into a black lightbox shot with soft studio light and a glossy floor, made by this tool (right)](docs/social-c079198b75.png)
+![A green retro telephone photographed on white (left) and cut out and relit as a black lightbox shot with a glossy floor reflection (right)](docs/social-c079198b75.png)
 
-<sub>Photo: [“5296 WDYBT trim phone green”](https://www.flickr.com/photos/wheredidyoubuythatcom/3830520932) by [WhereDidYouBuyThat.com](https://www.flickr.com/photos/wheredidyoubuythatcom/), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/); right side cut out and relit by Virtual Lightbox.</sub>
+<sub>Photo: [“5296 WDYBT trim phone green”](https://www.flickr.com/photos/wheredidyoubuythatcom/3830520932) by [WhereDidYouBuyThat.com](https://www.flickr.com/photos/wheredidyoubuythatcom/), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/).</sub>
 
-A small trained segmentation network finds the object, a color-guided filter snaps the outline to your original pixels, and the object is placed on a lightbox with a floor shadow or glow and optional reflections. Nothing is generated or painted in: every pixel of the object comes from your camera. Photos never leave your device; there is no server.
+Nothing is generated or painted in: every pixel of the object comes from your camera. Photos never leave your device, and there is no server or account.
 
-## Features
+## What it does
 
-- **Any photo.** U²-Net-p runs on your GPU through WebGL (about a second), or on the CPU if no GPU is available.
-- **Smart brush.** Paint roughly: Keep and Remove marks learn the colors you painted, spread to the edges of that part, and ignore spill onto the other side. Where there's no color difference to follow, marks snap to nearby edges. Exact mode, undo and keyboard shortcuts included.
-- **Glass and clear parts.** Estimates the backdrop behind the object and keeps only what differs from it, so acrylic and glass read correctly on black or white.
-- **Smart lighting.** Relight the object with presets (soft studio, top, side, dramatic, rim) or aim a key light on a sphere and set strength, softness, shine, rim light, warmth, depth shading and roundness. A Depth view shows the estimated surface.
-- **Lightbox looks.** Black, white or any backdrop color (swatches plus a picker; light colors get a tinted floor shadow, dark ones a glow), soft light falloff, shadows modeled like a shadow editor (Soft, Drop or Cast, with opacity, blur, direction and length; Cast can follow the light), with automatic color: a shadow on light backdrops, a glow on dark ones, and glossy, mirror or water reflections mirrored about each part's own floor line. Water has ripple size, strength, spread, choppiness and color.
-- **Frame and crop.** Fit, 1:1, 4:5, 3:2 or 16:9, margin, and a draggable crop per photo.
-- **iPhone photos.** HEIC/HEIF files open directly: Safari decodes them natively; other browsers convert them to JPEG locally with a converter that loads only when needed.
-- **Batches.** Open several photos, edit their looks independently, return to each photo’s saved settings, and export them all as a ZIP of PNGs. Examples open with their original presets; reopening an edited example restores its edits.
-- **Classic methods too.** Dark backdrop, colored backdrop (chroma key), empty-scene difference matte, and a GrabCut-style color model, under Advanced.
+- **Local cutout:** Runs U²-Net-p on your GPU via WebGL (~1s), with a CPU fallback.
+- **Smart brush:** Roughly paint Keep/Remove marks—they learn colors, snap to nearby edges, and avoid spilling across borders. Includes exact mode and undo.
+- **Glass mode:** Estimates the backdrop behind transparent parts so acrylic and glass read cleanly on black or white.
+- **Relighting:** Presets (`soft studio`, `top`, `side`, `dramatic`, `rim`) or aim a key light on a sphere with strength, softness, shine, rim light, warmth, depth shading, and roundness.
+- **Backdrops, shadows & reflections:** Black, white, or any custom color. Soft, Drop, or Cast shadows (auto-switching to glow on dark backdrops) plus glossy, mirror, or rippled water reflections.
+- **Batch & HEIC support:** Drop multiple photos (including iPhone HEIC/HEIF), edit looks independently, crop per photo, and export PNGs or a ZIP.
+- **Classic mattes:** Dark backdrop, chroma key, empty-scene difference matte, and GrabCut-style color model under Advanced.
 
-Shortcuts: K keep, X remove, E erase, `[` `]` brush size, Ctrl/⌘ Z undo, C crop, 1 2 3 4 views, ← → photos, Esc to stop.
+**Shortcuts:** `K` keep · `X` remove · `E` erase · `[` `]` brush size · `Ctrl/⌘ Z` undo · `C` crop · `1`–`4` views · `←` `→` photos · `Esc` stop
 
 ## How it works
 
 | Stage | What happens |
 |---|---|
-| Segmentation | U²-Net-p (1.1 M parameters) predicts which pixels belong to the main object. A small custom inference engine (`src/js/engine.js`) runs the network as WebGL shaders, with a plain JavaScript fallback. |
-| Smart brush | Each mark fits a color model to the painted pixels, drops colors that are typical of the other side nearby (spill over an edge), and grows along an edge-weighted geodesic distance through pixels that match. |
-| Edges | A color-guided filter aligns the mask with edges in the photo; edge pixels take their color from nearby object pixels so the old background doesn't fringe the outline. |
-| Glass | Inside the object's convex outline, the backdrop is interpolated row by row from either side and each pixel is unmixed from it, with a threshold set from the photo's measured noise. |
-| Lighting | A height field is estimated by inflating the silhouette into a rounded slab (curved near the outline, flat inside; Roundness sets the bevel) plus fine relief from the photo's luminance detail. Its normals are shaded with a wrapped Lambert key light, Blinn-Phong shine, a rim term and ambient occlusion; the result only scales the real pixels' brightness and color, normalized to keep overall exposure. |
-| Floor | The lower convex envelope estimates the object's contact with the ground. Long receding base edges are refined against the actual silhouette, while rounded sides retain the conservative estimate. Shadows, glow and reflections use the same floor line. |
+| Segmentation | U²-Net-p (1.1M parameters) predicts the main object mask. A small custom inference engine (`src/js/engine.js`) runs it as WebGL shaders, with a plain JS fallback. |
+| Smart brush | Fits a color model to painted pixels, drops colors typical of the opposite side nearby, and grows along edge-weighted geodesic distance. |
+| Edges | A color-guided filter aligns the mask to photo edges and borrows foreground color to avoid background fringing. |
+| Glass | Interpolates the backdrop row-by-row inside the convex outline and unmixes each pixel using a threshold from measured photo noise. |
+| Lighting | Inflates the silhouette into a rounded height field plus fine luminance relief, shaded with wrapped Lambert, Blinn-Phong shine, rim light, and ambient occlusion. Only scales real pixels. |
+| Floor | Computes the lower convex envelope for ground contact (refining long receding edges against the silhouette). Shadows, glow, and reflections share this line. |
 
 ## Develop
 
-No dependencies are needed to build or run the app.
+No dependencies are needed to build or run the app:
 
 ```sh
 python3 tools/build.py                 # writes docs/ (website) and dist/lightbox.html (single file)
 python3 -m http.server -d docs 8000    # open http://localhost:8000
 ```
 
-Example result images are pre-rendered so the page doesn't run the model on load. After changing an example's settings in `examples/examples.json` (or the pipeline), re-render them with `cd tools && npm install && npm run render-examples`, then rebuild. (The dev tooling lives in `tools/` so the repo root stays a plain static site for hosting.)
+Edit files in `src/`, then rebuild. `docs/` is generated—don’t edit it by hand.
 
-Edit files in `src/`, then rebuild. `docs/` is generated; don't edit it by hand.
+If you change example settings in `examples/examples.json` or the image pipeline, re-render the pre-built example results first:
+
+```sh
+cd tools && npm install && npm run render-examples
+```
 
 ```
-src/            index.html, styles.css, js/core.js (image processing), js/engine.js (network), js/app.js (interface)
+src/            index.html, styles.css, js/core.js (imaging), js/engine.js (network), js/app.js (UI)
 model/          u2netp.graph.json + u2netp.f16.bin (see model/README.md)
-examples/       example photos and examples.json
-tools/          build.py, export_model.py, make_reference.py
+examples/       example photos, pre-rendered results, examples.json, LICENSES.md
+tools/          build.py, export_model.py, make_reference.py, render_examples.js
 tests/          engine.test.js, floor.test.js, history.test.js
-docs/           built website served by GitHub Pages (includes CNAME)
-dist/           built single-file version that works offline
-site.json       domain, repository URL and page description used by the build
+docs/           built static site served by Vercel (or any static host)
+dist/           built single-file offline app
+site.json       domain, repo URL, and metadata used by the build
 ```
 
-### Reproduce the model files and test the engine
+### Model reproduction & tests
 
 ```sh
 pip install onnx onnxruntime numpy pillow
-python3 tools/export_model.py      # downloads u2netp.onnx and regenerates model/ (byte-identical to what's committed)
-python3 tools/make_reference.py    # ONNX Runtime output for an example photo
-node tests/engine.test.js          # compares the JavaScript engine with it
-node tests/floor.test.js           # standalone floor/reflection geometry checks
-node tests/history.test.js         # per-photo settings, switching and export checks
+python3 tools/export_model.py      # downloads u2netp.onnx and regenerates model/ (byte-identical)
+python3 tools/make_reference.py    # generates ONNX Runtime reference output
+node tests/engine.test.js          # compares JS engine against ONNX Runtime
+node tests/floor.test.js           # floor/reflection geometry checks
+node tests/history.test.js         # per-photo settings, switching, and export checks
 ```
 
-Expected: `PASS  mean |diff| 0.002…`. The small residual comes from storing weights as float16.
+Expected: `PASS  mean |diff| 0.002…` (small residual from float16 weights).
 
 ## Deployment
 
-Hosted on Vercel as its own project, the same way as the other `*.judestjohn.com` tools. `vercel.json` tells Vercel to serve the prebuilt `docs/` folder with no build step, so the setup is: import this repo in Vercel, then add `lightbox.judestjohn.com` under the project's Domains. Every push to `main` redeploys.
-
-After editing `src/`, run `python3 tools/build.py` and commit `docs/` along with your changes. The same `docs/` folder also works on GitHub Pages or any static host.
+`vercel.json` serves the prebuilt `docs/` directory with no build step—every push to `main` redeploys `lightbox.judestjohn.com`. After editing `src/`, run `python3 tools/build.py` and commit `docs/` alongside your changes. `docs/` also works on GitHub Pages or any static host.
 
 ## Credits
 
-- U²-Net: Xuebin Qin et al., *U²-Net: Going Deeper with Nested U-Structure for Salient Object Detection*, Pattern Recognition 2020. Apache-2.0. ONNX export via [rembg](https://github.com/danielgatis/rembg) (MIT).
-- Example photos are licensed separately (see [`examples/LICENSES.md`](examples/LICENSES.md)): [“apple picking 3”](https://www.flickr.com/photos/ndrwfgg/282363160) by In Memoriam: Andy / Andrew Fogg and [“5296 WDYBT trim phone green”](https://www.flickr.com/photos/wheredidyoubuythatcom/3830520932) by WhereDidYouBuyThat.com (both [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)), and [“Rubber duck”](https://www.flickr.com/photos/genius-philippe/10040936155) by Yu-hsiang Lin ([CC BY-NC-SA 2.0](https://creativecommons.org/licenses/by-nc-sa/2.0/), non-commercial); all shown cut out and relit by this tool.
+- **U²-Net:** Xuebin Qin et al., *U²-Net: Going Deeper with Nested U-Structure for Salient Object Detection*, Pattern Recognition 2020 (Apache-2.0). ONNX export via [rembg](https://github.com/danielgatis/rembg) (MIT).
+- **Example photos:** Licensed separately in [`examples/LICENSES.md`](examples/LICENSES.md)—[“apple picking 3”](https://www.flickr.com/photos/ndrwfgg/282363160) by Andrew Fogg and [“5296 WDYBT trim phone green”](https://www.flickr.com/photos/wheredidyoubuythatcom/3830520932) by WhereDidYouBuyThat.com ([CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)), and [“Rubber duck”](https://www.flickr.com/photos/genius-philippe/10040936155) by Yu-hsiang Lin ([CC BY-NC-SA 2.0](https://creativecommons.org/licenses/by-nc-sa/2.0/), non-commercial).
 
 ## License
 
-Code: [AGPL-3.0-or-later](LICENSE). You're free to use, study, change and share it, commercially too, but any modified version you distribute or run as a website must be released under the same license with its source available. See `NOTICE` for included third-party work (the U²-Net model is Apache-2.0). Example photos keep their own licenses (`examples/LICENSES.md`).
+Code: [AGPL-3.0-or-later](LICENSE). You can use, study, modify, and share it—including commercially—as long as modified versions you distribute or run as a website are released under the same license with source available. See [`NOTICE`](NOTICE) for third-party code and model notices (U²-Net is Apache-2.0). Example photos keep their own licenses ([`examples/LICENSES.md`](examples/LICENSES.md)).
