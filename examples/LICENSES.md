@@ -1,6 +1,6 @@
 # Example photo licenses
 
-The example photos are **not** covered by the project's Apache-2.0 license. Each keeps its own license:
+The example photos are **not** covered by the project's AGPL-3.0 license. Each keeps its own license:
 
 | File | Photo | Author | License |
 |---|---|---|---|

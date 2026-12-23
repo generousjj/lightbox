@@ -1,5 +1,5 @@
 'use strict';
-/* Virtual Lightbox UI. Apache-2.0. */
+/* Virtual Lightbox UI. Copyright 2026 Jude St. John. AGPL-3.0-or-later. */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const CFG=window.LIGHTBOX_CONFIG||{};
 const IS_ARTIFACT=!!(window.claude&&window.claude.use);

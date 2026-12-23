@@ -2,7 +2,7 @@
   "name": "virtual-lightbox",
   "private": true,
   "description": "Dev tooling for Virtual Lightbox (the app itself has no dependencies). Run from tools/: npm install && npm run render-examples",
-  "license": "Apache-2.0",
+  "license": "AGPL-3.0-or-later",
   "scripts": {
     "build": "python3 build.py",
     "render-examples": "node render_examples.js",

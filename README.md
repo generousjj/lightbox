@@ -87,4 +87,4 @@ After editing `src/`, run `python3 tools/build.py` and commit `docs/` along with
 
 ## License
 
-Code: Apache-2.0. See `LICENSE` and `NOTICE`. Example photos keep their own licenses (`examples/LICENSES.md`).
+Code: [AGPL-3.0-or-later](LICENSE). You're free to use, study, change and share it, commercially too, but any modified version you distribute or run as a website must be released under the same license with its source available. See `NOTICE` for included third-party work (the U²-Net model is Apache-2.0). Example photos keep their own licenses (`examples/LICENSES.md`).

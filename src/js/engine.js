@@ -1,3 +1,4 @@
+/* Virtual Lightbox inference engine. Copyright 2026 Jude St. John. AGPL-3.0-or-later. */
 /* Minimal CPU inference for the exported U2-Net-p graph */
 function f16toF32(u16){const o=new Float32Array(u16.length);
   for(let i=0;i<u16.length;i++){const h=u16[i],s=h&0x8000?-1:1,e=(h>>10)&31,f=h&1023;

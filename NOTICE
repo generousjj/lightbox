@@ -1,5 +1,6 @@
 Virtual Lightbox
 Copyright 2026 Jude St. John
+Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
 
 This product includes the U^2-Net-p (u2netp) salient object detection model:
   Xuebin Qin, Zichen Zhang, Chenyang Huang, Masood Dehghan, Osmar R. Zaiane, Martin Jagersand.
